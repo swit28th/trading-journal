@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeLogTH Pro v4.0 | 100% File-Driven Trading Journal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: IBM Plex Sans Thai & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for .xlsx / .xls parsing -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js for interactive visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f3f4f6;
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+        }
+        .font-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .terminal-card {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.45);
+        }
+        .dropzone-active {
+            border-color: #10b981 !important;
+            background-color: rgba(16, 185, 129, 0.08) !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 pb-16">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 border-b border-gray-800 bg-[#090d16]/95 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Badges -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <i data-lucide="candlestick-chart" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                            TradeLog<span class="text-emerald-400">TH</span> Pro
+                        </h1>
+                        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                            100% File-Driven • Closed Positions Only • Notional-Based
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 truncate md:hidden">100% File-Driven • Closed Positions Only</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons (Zero Manual Forms) -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openImportModal()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-gray-950 shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="file-up" class="w-4 h-4 stroke-[2.2]"></i>
+                    <span>+ เพิ่มพอร์ต / Import Excel-CSV</span>
+                </button>
+
+                <button onclick="openBackupModal()"
+                    class="px-3 py-2 rounded-xl text-xs font-semibold bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-700 transition flex items-center gap-1.5 cursor-pointer"
+                    title="สำรองและกู้คืนข้อมูลข้ามเครื่อง">
+                    <i data-lucide="database-backup" class="w-4 h-4 text-cyan-400"></i>
+                    <span class="hidden sm:inline">Backup / Restore JSON</span>
+                </button>
+
+                <button onclick="openResetOptionsModal()"
+                    class="px-3 py-2 rounded-xl text-xs font-semibold bg-gray-900 hover:bg-rose-950/40 text-gray-300 hover:text-rose-300 border border-gray-700 hover:border-rose-500/40 transition flex items-center gap-1.5 cursor-pointer"
+                    title="รีเซ็ตข้อมูล">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-400"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- Multi-Portfolio Switcher Tabs Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div id="portfolio-tabs-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- Populated dynamically -->
+            </div>
+            <button onclick="openPortfolioManagerModal()" class="text-xs text-gray-400 hover:text-cyan-300 flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer transition">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>ตั้งค่าชื่อพอร์ต / ลบพอร์ต (<span id="total-ports-count">1</span>)</span>
+            </button>
+        </div>
+
+        <!-- Active Portfolio Context Banner -->
+        <section class="terminal-card rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 id="banner-title" class="text-sm sm:text-base font-bold text-white">พอร์ต 1: EMA 9x21 (200 Filter)</h2>
+                        <button id="banner-edit-btn" onclick="openEditPortfolioModal(appState.activePortfolioId)" title="แก้ไขชื่อและรายละเอียดพอร์ตนี้"
+                            class="p-1.5 rounded-lg bg-gray-800/80 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 border border-gray-700 hover:border-amber-500/40 transition cursor-pointer">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span id="banner-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Binance Futures</span>
+                        <span id="banner-user-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-gray-800 text-gray-300 border border-gray-700">UID: 381398203</span>
+                    </div>
+                    <p id="banner-subtitle" class="text-xs text-gray-400 mt-1">
+                        ระบบ: EMA 9x21 (200 Filter) • คำนวณจากไฟล์เทรดจริง 100% (เฉพาะสถานะที่ปิดแล้วหลังหักค่าธรรมเนียม)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 sm:gap-6 text-xs border-t lg:border-t-0 pt-3 lg:pt-0 border-gray-800 shrink-0">
+                <div>
+                    <span class="text-gray-400 block text-[11px]">สถานะปิดแล้ว (Closed)</span>
+                    <span id="banner-closed-count" class="font-num font-bold text-white text-sm sm:text-base">40 ออเดอร์</span>
+                </div>
+                <div class="h-8 w-px bg-gray-800"></div>
+                <div>
+                    <span class="text-gray-400 block text-[11px]">ขนาดไม้เฉลี่ย (Avg Notional)</span>
+                    <span id="banner-avg-size" class="font-num font-bold text-cyan-300 text-sm sm:text-base">$1,861.07</span>
+                </div>
+                <div class="h-8 w-px bg-gray-800"></div>
+                <div>
+                    <span class="text-gray-400 block text-[11px]">Volume เทรดรวม</span>
+                    <span id="banner-total-vol" class="font-num font-bold text-gray-200 text-sm sm:text-base">$74,442.91</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6 Pro Trader KPI Cards (Net after Fees, Closed Positions Only) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 1. Net PnL -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Net PnL (กำไรสุทธิหลังหัก Fee)</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                        <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-net-pnl" class="text-2xl sm:text-3xl font-bold font-num text-emerald-400">+$128.81</div>
+                    <span id="kpi-net-size-roi" class="text-xs font-num font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">+6.92% Size</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400 font-num">
+                    <span>Gross <strong id="kpi-gross-pnl" class="text-gray-200">+$202.41</strong></span>
+                    <span>Fee <strong id="kpi-total-fees" class="text-rose-400">-$73.61</strong></span>
+                </div>
+            </div>
+
+            <!-- 2. Expectancy / ไม้ -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Expectancy / ไม้ (ค่าคาดหวังต่อไม้)</span>
+                    <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-expectancy-usd" class="text-2xl sm:text-3xl font-bold font-num text-emerald-400">+$3.22</div>
+                    <span id="kpi-expectancy-pct" class="text-xs font-num font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300">+0.21% / ไม้</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400">
+                    <span>ค่าเฉลี่ยต่อสถานะที่ปิดแล้ว</span>
+                    <span class="font-num text-gray-300" id="kpi-monthly-avg-usd">+$25.76 / เดือน</span>
+                </div>
+            </div>
+
+            <!-- 3. Payoff Ratio (R:R จริง) -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Payoff Ratio (R:R จริงหลังหัก Fee)</span>
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-payoff-r" class="text-2xl sm:text-3xl font-bold font-num text-white">5.32R</div>
+                    <span id="kpi-payoff-ratio-text" class="text-xs font-num font-semibold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300">(1 : 5.32)</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400 font-num">
+                    <span>Avg Win <strong id="kpi-avg-win" class="text-emerald-400">+$161.70</strong></span>
+                    <span>Avg Loss <strong id="kpi-avg-loss" class="text-rose-400">-$30.40</strong></span>
+                </div>
+            </div>
+
+            <!-- 4. Net Win Rate (Primary) vs Gross Win Rate (Secondary) -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Net Win Rate (ชนะสุทธิหลังหัก Fee)</span>
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                        <i data-lucide="target" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-net-winrate" class="text-2xl sm:text-3xl font-bold font-num text-white">17.5%</div>
+                    <span id="kpi-net-wl" class="text-xs font-num font-semibold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300">(7W / 33L)</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400">
+                    <span id="kpi-gross-winrate-sub">Gross Win Rate: 25.0% (10W / 30L)</span>
+                    <span id="kpi-fee-flipped-badge" class="text-amber-400 font-semibold">โดน Fee กิน 3 ไม้</span>
+                </div>
+            </div>
+
+            <!-- 5. Net Profit Factor -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Net Profit Factor</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="gauge" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-profit-factor" class="text-2xl sm:text-3xl font-bold font-num text-white">1.13</div>
+                    <span id="kpi-pf-status" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">Positive Edge</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400 font-num">
+                    <span>Net Win Sum <strong id="kpi-gross-win-sum" class="text-emerald-400">$1,131.89</strong></span>
+                    <span>Net Loss Sum <strong id="kpi-gross-loss-sum" class="text-rose-400">$1,003.08</strong></span>
+                </div>
+            </div>
+
+            <!-- 6. Net Max Drawdown & Recovery Factor -->
+            <div class="terminal-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400">Net Max Drawdown & Recovery</span>
+                    <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                        <i data-lucide="trending-down" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <div id="kpi-max-dd" class="text-2xl sm:text-3xl font-bold font-num text-rose-400">-$492.94</div>
+                    <span id="kpi-recovery-badge" class="text-xs font-num font-semibold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300">Recovery 0.26x</span>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-400">
+                    <span>Recovery Factor: <strong id="kpi-recovery-val" class="font-num text-gray-200">0.26x</strong></span>
+                    <span>แพ้ติดกันสูงสุด <strong id="kpi-consec-loss" class="font-num text-rose-300">6 ไม้</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Multi-Portfolio Comparison Matrix -->
+        <section id="comparison-matrix-section" class="terminal-card rounded-2xl overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-400"></i>
+                        ตารางเปรียบเทียบพอร์ต (Multi-Portfolio Comparison Matrix)
+                    </h2>
+                    <p class="text-xs text-gray-400 mt-0.5">เปรียบเทียบประสิทธิภาพของแต่ละกลยุทธ์และโบรกเกอร์แบบเคียงข้างกัน (คลิกเพื่อเจาะลึกพอร์ต)</p>
+                </div>
+                <button onclick="openImportModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer self-start sm:self-auto">
+                    + Import พอร์ตเพิ่ม (Port 2, 3, 4)
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-800 bg-gray-900/70 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                            <th class="py-3 px-4">พอร์ต & กลยุทธ์</th>
+                            <th class="py-3 px-4">โบรกเกอร์</th>
+                            <th class="py-3 px-4 text-center">Closed</th>
+                            <th class="py-3 px-4 text-right">Net Win Rate (vs Gross)</th>
+                            <th class="py-3 px-4 text-right">Payoff (R:R)</th>
+                            <th class="py-3 px-4 text-right">Profit Factor</th>
+                            <th class="py-3 px-4 text-right">Expectancy (%/ไม้)</th>
+                            <th class="py-3 px-4 text-right">Avg Size ($)</th>
+                            <th class="py-3 px-4 text-right">Net Max DD</th>
+                            <th class="py-3 px-4 text-right">Net PnL ($)</th>
+                            <th class="py-3 px-4 text-center">แก้ไข</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparison-matrix-tbody" class="divide-y divide-gray-800/70 text-xs font-num">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Interactive Charts Section (3 Toggleable Chart Views + Side Breakdown) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left 2 Cols: Chart.js Canvas -->
+            <div class="lg:col-span-2 terminal-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 id="chart-title" class="text-base font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Net Equity Curve (กำไรสุทธิสะสม $)</span>
+                        </h2>
+                        <p id="chart-subtitle" class="text-xs text-gray-400 mt-0.5">เส้นกำไรสุทธิหลังหักค่าธรรมเนียมและช่วง Drawdown รายออเดอร์</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1 bg-gray-950 p-1 rounded-xl border border-gray-800 self-start xl:self-auto">
+                        <button id="chart-tab-equity" onclick="setChartMode('EQUITY')"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                            Net Equity Curve
+                        </button>
+                        <button id="chart-tab-monthly" onclick="setChartMode('MONTHLY')"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                            Monthly Net PnL & Fees
+                        </button>
+                        <button id="chart-tab-rmult" onclick="setChartMode('RMULT')"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                            R-Multiple Distribution
+                        </button>
+                    </div>
+                </div>
+                <div class="relative w-full h-64 sm:h-72">
+                    <canvas id="main-chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Right 1 Col: Long vs Short & Symbol Breakdown -->
+            <div class="terminal-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2 mb-1">
+                        <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+                        <span>แยกตามคู่เหรียญ (Asset Breakdown)</span>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-3">Net PnL, Net Win Rate และขนาดไม้เฉลี่ย</p>
+                    <div id="asset-breakdown-list" class="space-y-2.5 max-h-44 overflow-y-auto pr-1">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <!-- Long vs Short Comparison -->
+                <div class="pt-4 border-t border-gray-800 space-y-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-gray-300">Long vs Short (Net Performance)</span>
+                        <span id="ls-ratio-label" class="font-num text-gray-400">53% / 48%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden flex">
+                        <div id="ls-bar-long" class="bg-emerald-500 h-full transition-all duration-500" style="width: 52.5%"></div>
+                        <div id="ls-bar-short" class="bg-rose-500 h-full transition-all duration-500" style="width: 47.5%"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="p-2.5 rounded-xl bg-gray-950 border border-gray-800">
+                            <div class="flex items-center justify-between text-[11px] text-gray-400">
+                                <span class="font-semibold text-emerald-400">↗ LONG</span>
+                                <span id="ls-long-count" class="font-num">21 ไม้</span>
+                            </div>
+                            <div id="ls-long-pnl" class="text-sm font-bold font-num text-rose-400 mt-1">-$106.56</div>
+                            <div id="ls-long-wr" class="text-[10px] text-gray-500 font-num mt-0.5">Net WR 14.3%</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-gray-950 border border-gray-800">
+                            <div class="flex items-center justify-between text-[11px] text-gray-400">
+                                <span class="font-semibold text-rose-400">↘ SHORT</span>
+                                <span id="ls-short-count" class="font-num">19 ไม้</span>
+                            </div>
+                            <div id="ls-short-pnl" class="text-sm font-bold font-num text-emerald-400 mt-1">+$235.37</div>
+                            <div id="ls-short-wr" class="text-[10px] text-gray-500 font-num mt-0.5">Net WR 21.1%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Monthly Performance Summary Table (Clickable to Filter Trades) -->
+        <section class="terminal-card rounded-2xl overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="calendar-range" class="w-4 h-4 text-cyan-400"></i>
+                        สรุปผลประกอบการรายเดือน (Monthly Performance Summary)
+                    </h2>
+                    <p class="text-xs text-gray-400 mt-0.5">คำนวณเฉพาะสถานะที่ปิดแล้วหลังหักค่าธรรมเนียม • คลิกแถวเดือนใดก็ได้เพื่อกรองดูออเดอร์ของเดือนนั้น</p>
+                </div>
+                <span id="active-month-chip" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 cursor-pointer" onclick="clearMonthFilter()">
+                    กรองเดือน: 2026-10 ✕
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-800 bg-gray-900/70 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                            <th class="py-3 px-4">เดือน</th>
+                            <th class="py-3 px-4 text-center">จำนวนไม้</th>
+                            <th class="py-3 px-4 text-center">ชนะสุทธิ / แพ้สุทธิ</th>
+                            <th class="py-3 px-4 text-right">Net Win Rate</th>
+                            <th class="py-3 px-4 text-right">ขนาดไม้เฉลี่ย ($)</th>
+                            <th class="py-3 px-4 text-right">Gross PnL ($)</th>
+                            <th class="py-3 px-4 text-right">Fee ($)</th>
+                            <th class="py-3 px-4 text-right">Net PnL ($)</th>
+                            <th class="py-3 px-4 text-right">ROI เทียบขนาดไม้เฉลี่ย (%)</th>
+                            <th class="py-3 px-4 text-right">Net สะสม ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-summary-tbody" class="divide-y divide-gray-800/70 text-xs font-num">
+                        <!-- Dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Closed Trade History Table & Drill-down -->
+        <section class="terminal-card rounded-2xl overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-gray-800 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i>
+                        ประวัติสถานะที่ปิดแล้ว (Closed Trade History & Drill-down)
+                    </h2>
+                    <p class="text-xs text-gray-400 mt-0.5">คลิกที่แถวออเดอร์เพื่อดูรายละเอียดเชิงลึกและบันทึกแท็ก/บทเรียนหลังเทรด</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative flex-1 sm:flex-initial min-w-[170px]">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="filter-search" oninput="renderApp()" placeholder="ค้นหาคู่เงิน / Setup..."
+                            class="w-full pl-8 pr-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <select id="filter-side" onchange="renderApp()"
+                        class="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-emerald-500 transition cursor-pointer">
+                        <option value="ALL">ฝั่ง: ทั้งหมด (All)</option>
+                        <option value="Long">เฉพาะ Long</option>
+                        <option value="Short">เฉพาะ Short</option>
+                    </select>
+
+                    <select id="filter-result" onchange="renderApp()"
+                        class="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-emerald-500 transition cursor-pointer">
+                        <option value="ALL">ผลลัพธ์: ทั้งหมด (All)</option>
+                        <option value="NET_WIN">Net Win (ชนะสุทธิหลัง Fee)</option>
+                        <option value="NET_LOSS">Net Loss (ขาดทุนสุทธิ)</option>
+                        <option value="FEE_FLIPPED">Fee-Flipped (Gross บวก แต่โดน Fee กิน)</option>
+                    </select>
+
+                    <select id="filter-month" onchange="renderApp()"
+                        class="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-emerald-500 transition cursor-pointer">
+                        <option value="ALL">เดือน: ทั้งหมด</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-800 bg-gray-900/70 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                            <th class="py-3.5 px-3.5">#</th>
+                            <th class="py-3.5 px-3.5">วันที่ปิด</th>
+                            <th class="py-3.5 px-3.5">คู่เงิน</th>
+                            <th class="py-3.5 px-3.5">ฝั่ง</th>
+                            <th class="py-3.5 px-3.5 text-right">ขนาดไม้ (Notional $)</th>
+                            <th class="py-3.5 px-3.5 text-right">ราคาเข้า → ออก</th>
+                            <th class="py-3.5 px-3.5 text-right">ระยะเวลาถือ</th>
+                            <th class="py-3.5 px-3.5 text-right">Gross PnL</th>
+                            <th class="py-3.5 px-3.5 text-right">Fee</th>
+                            <th class="py-3.5 px-3.5 text-right">Net PnL</th>
+                            <th class="py-3.5 px-3.5 text-right">ROI ไม้ (%)</th>
+                            <th class="py-3.5 px-3.5 text-right">R-Multiple</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trade-history-tbody" class="divide-y divide-gray-800/70 text-xs">
+                        <!-- Dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="empty-state" class="hidden py-14 px-4 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center mx-auto mb-3 text-gray-400">
+                    <i data-lucide="inbox" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white">ไม่พบรายการเทรดตามเงื่อนไขที่กรอง</h3>
+                <p class="text-xs text-gray-400 max-w-md mx-auto mt-1">ลองปรับตัวกรองด้านบน หรือกด "+ เพิ่มพอร์ต / Import Excel-CSV" เพื่อนำเข้าข้อมูล</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: IMPORT EXCEL / CSV MODAL                                     -->
+    <!-- ===================================================================== -->
+    <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-8">
+            <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Import ไฟล์เทรดจากโบรกเกอร์ (.xlsx / .csv)</h3>
+                        <p class="text-xs text-gray-400">รองรับ Position History และ Trade History จาก Binance, Gate.io, Bybit, OKX (เลือกพร้อมกันได้ 2 ไฟล์)</p>
+                    </div>
+                </div>
+                <button onclick="closeImportModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- Target Portfolio Selector -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">เลือกพอร์ตปลายทาง</label>
+                        <select id="import-target-port" onchange="toggleNewPortFields(this.value)"
+                            class="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </select>
+                    </div>
+                    <div class="flex flex-col justify-end space-y-1.5">
+                        <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                            <input type="checkbox" id="opt-skip-open" checked onchange="refreshImportPreview()" class="rounded bg-gray-800 border-gray-600 text-emerald-500">
+                            <span>นำเข้าเฉพาะสถานะที่ปิดแล้ว (Closed Only)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                            <input type="checkbox" id="opt-dedup" checked class="rounded bg-gray-800 border-gray-600 text-emerald-500">
+                            <span>ข้ามรายการซ้ำอัตโนมัติ (Deduplicate)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- New Portfolio Fields -->
+                <div id="new-port-fields" class="hidden p-4 rounded-xl bg-gray-950 border border-emerald-500/30 space-y-3">
+                    <div class="text-xs font-bold text-emerald-400">สร้างพอร์ตใหม่</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">ชื่อพอร์ต</label>
+                            <input type="text" id="new-port-name" placeholder="เช่น พอร์ต 2: Breakout Strategy"
+                                class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">ชื่อกลยุทธ์ (Strategy)</label>
+                            <input type="text" id="new-port-strategy" placeholder="เช่น Trend Follow / Scalping"
+                                class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">โบรกเกอร์</label>
+                            <select id="new-port-broker" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white">
+                                <option value="Binance Futures">Binance Futures</option>
+                                <option value="Gate.io Futures">Gate.io Futures</option>
+                                <option value="Bybit Futures">Bybit Futures</option>
+                                <option value="OKX Futures">OKX Futures</option>
+                                <option value="Bitget Futures">Bitget Futures</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">UID / บัญชี (ไม่บังคับ)</label>
+                            <input type="text" id="new-port-user" placeholder="เช่น UID: 12345678"
+                                class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Dropzone -->
+                <div id="file-dropzone" onclick="document.getElementById('broker-file-input').click()"
+                    ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)"
+                    class="border-2 border-dashed border-gray-700 hover:border-emerald-500/60 rounded-2xl p-7 text-center cursor-pointer transition bg-gray-950/60">
+                    <input type="file" id="broker-file-input" multiple accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileSelect(event)">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-2.5">
+                        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                    </div>
+                    <p id="dropzone-status-text" class="text-xs font-semibold text-white">คลิกเลือกไฟล์ .xlsx หรือ .csv หรือลากมาวางที่นี่</p>
+                    <p class="text-[11px] text-gray-400 mt-1">สามารถเลือกไฟล์ Position History และ Trade History พร้อมกันเพื่อจับคู่ค่าธรรมเนียมอัตโนมัติ</p>
+                </div>
+
+                <!-- Column Mapping & Preview -->
+                <div id="import-preview-section" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="detected-file-type-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Position History</span>
+                        <span id="raw-rows-info" class="text-xs text-gray-400 font-num">พบ 0 แถวดิบ</span>
+                    </div>
+
+                    <details class="bg-gray-950 border border-gray-800 rounded-xl p-3">
+                        <summary class="text-xs font-semibold text-gray-300 cursor-pointer">ตรวจสอบการจับคู่คอลัมน์อัตโนมัติ (Column Mapping)</summary>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-3 text-[11px]">
+                            <div><label class="text-gray-400 block mb-1">Closed Time</label><select id="map-closed" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Opened Time</label><select id="map-opened" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Symbol</label><select id="map-symbol" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Side</label><select id="map-side" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Closing PnL</label><select id="map-pnl" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Fee</label><select id="map-fee" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Entry Price</label><select id="map-entry" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Close Price</label><select id="map-exit" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Volume</label><select id="map-vol" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                            <div><label class="text-gray-400 block mb-1">Status</label><select id="map-status" onchange="refreshImportPreview()" class="w-full bg-gray-900 border border-gray-700 rounded p-1.5 text-white"></select></div>
+                        </div>
+                    </details>
+
+                    <div class="overflow-x-auto border border-gray-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-[11px] font-num">
+                            <thead>
+                                <tr class="bg-gray-900 text-gray-400 border-b border-gray-800">
+                                    <th class="py-2 px-3">เวลาปิด</th>
+                                    <th class="py-2 px-3">คู่เงิน</th>
+                                    <th class="py-2 px-3">ฝั่ง</th>
+                                    <th class="py-2 px-3 text-right">Notional</th>
+                                    <th class="py-2 px-3 text-right">Entry → Close</th>
+                                    <th class="py-2 px-3 text-right">Gross</th>
+                                    <th class="py-2 px-3 text-right">Fee</th>
+                                    <th class="py-2 px-3 text-right">Net PnL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="import-preview-tbody" class="divide-y divide-gray-800"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <span id="import-ready-summary" class="text-xs font-semibold text-emerald-400">พร้อมนำเข้า 0 สถานะ</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-gray-800 cursor-pointer">ยกเลิก</button>
+                            <button onclick="confirmExecuteImport()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-gray-950 shadow-lg shadow-emerald-500/20 cursor-pointer">
+                                ยืนยันนำเข้าข้อมูล
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PORTFOLIO MANAGER (EDIT / RENAME / DELETE PORTS)             -->
+    <!-- ===================================================================== -->
+    <div id="port-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-white">จัดการพอร์ตทั้งหมดในระบบ</h3>
+                    <p class="text-xs text-gray-400">แก้ไขชื่อพอร์ต กลยุทธ์ โบรกเกอร์ หรือ UID ย้อนหลังได้โดยข้อมูลเทรดไม่หาย</p>
+                </div>
+                <button onclick="closePortfolioManagerModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="port-manager-list" class="p-6 space-y-2.5 max-h-96 overflow-y-auto"></div>
+            <div class="px-6 py-3.5 bg-gray-950 border-t border-gray-800 flex justify-between items-center">
+                <button onclick="closePortfolioManagerModal(); openImportModal();" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-gray-950 cursor-pointer">
+                    + เพิ่มพอร์ตใหม่ผ่านไฟล์
+                </button>
+                <button onclick="closePortfolioManagerModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-gray-800 cursor-pointer">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3.5: EDIT PORTFOLIO DETAILS MODAL                               -->
+    <!-- ===================================================================== -->
+    <div id="edit-port-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">แก้ไขชื่อและรายละเอียดพอร์ต</h3>
+                        <p class="text-xs text-gray-400">รายการเทรดทั้งหมดในพอร์ตจะยังคงอยู่ครบถ้วน</p>
+                    </div>
+                </div>
+                <button onclick="closeEditPortfolioModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-port-form" onsubmit="saveEditedPortfolio(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-port-id">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">ชื่อพอร์ต (Portfolio Name) *</label>
+                    <input type="text" id="edit-port-name" required placeholder="เช่น พอร์ต 1: EMA 9x21 (200 Filter)"
+                        class="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">ชื่อกลยุทธ์ (Strategy / Setup)</label>
+                    <input type="text" id="edit-port-strategy" placeholder="เช่น EMA 9x21 (200 Filter), Breakout, Grid"
+                        class="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">โบรกเกอร์ (Exchange)</label>
+                        <select id="edit-port-broker" class="w-full px-3 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400">
+                            <option value="Binance Futures">Binance Futures</option>
+                            <option value="Gate.io Futures">Gate.io Futures</option>
+                            <option value="Bybit Futures">Bybit Futures</option>
+                            <option value="OKX Futures">OKX Futures</option>
+                            <option value="Bitget Futures">Bitget Futures</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">บัญชี / User / UID</label>
+                        <input type="text" id="edit-port-user" placeholder="เช่น UID: 381398203"
+                            class="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs text-gray-300 pt-1 cursor-pointer">
+                    <input type="checkbox" id="edit-port-sync-setup" checked class="rounded bg-gray-800 border-gray-600 text-amber-400">
+                    <span>อัปเดตป้ายชื่อกลยุทธ์ (Setup) ของออเดอร์ทั้งหมดในพอร์ตนี้ให้ตรงกันด้วย</span>
+                </label>
+
+                <div class="pt-3 border-t border-gray-800 flex justify-end gap-2.5">
+                    <button type="button" onclick="closeEditPortfolioModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-gray-800 cursor-pointer">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-gray-950 shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>บันทึกการแก้ไข</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: TRADE DETAIL & QUICK-TAG / LESSON NOTE (NO MANUAL FORM)      -->
+    <!-- ===================================================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-8">
+            <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span id="detail-symbol" class="text-lg font-bold font-mono text-white">BTCUSDT</span>
+                    <span id="detail-side-badge" class="px-2 py-0.5 rounded text-xs font-bold">SHORT</span>
+                    <span id="detail-margin-badge" class="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-800 text-gray-300 border border-gray-700">Isolated</span>
+                </div>
+                <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="flex items-center justify-between p-4 rounded-xl bg-gray-950 border border-gray-800">
+                    <div>
+                        <div class="text-xs text-gray-400">Net PnL (หลังหักค่าธรรมเนียม)</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="detail-net-pnl" class="text-2xl font-bold font-num">+$568.66</span>
+                            <span id="detail-roi-badge" class="text-xs font-num font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">+17.40%</span>
+                            <span id="detail-rmult-badge" class="text-xs font-num font-bold px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">+18.71R</span>
+                        </div>
+                        <div class="text-[11px] text-gray-400 font-num mt-1">
+                            Gross: <span id="detail-gross" class="text-gray-200">+$571.65</span> • Fee: <span id="detail-fee" class="text-rose-400">-$2.98</span>
+                        </div>
+                    </div>
+                    <div class="text-right text-xs font-mono text-gray-400 space-y-1">
+                        <div>เปิด: <span id="detail-opened" class="text-gray-300">-</span></div>
+                        <div>ปิด: <span id="detail-closed" class="text-gray-300">-</span></div>
+                        <div id="detail-duration" class="text-[11px] text-cyan-400">ถือครอง: -</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="p-3 rounded-xl bg-gray-900 border border-gray-800">
+                        <div class="text-[10px] text-gray-400">ราคาเข้า (Entry)</div>
+                        <div id="detail-entry" class="text-xs font-bold font-num text-white mt-0.5">-</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-gray-900 border border-gray-800">
+                        <div class="text-[10px] text-gray-400">ราคาออก (Close)</div>
+                        <div id="detail-exit" class="text-xs font-bold font-num text-white mt-0.5">-</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-gray-900 border border-gray-800">
+                        <div class="text-[10px] text-gray-400">ขนาดไม้ (Notional $)</div>
+                        <div id="detail-notional" class="text-xs font-bold font-num text-cyan-300 mt-0.5">-</div>
+                    </div>
+                </div>
+
+                <!-- Optional Quick-Tag & Lesson Note -->
+                <div class="pt-2 border-t border-gray-800 space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">แท็กคุณภาพการเทรด (Quick-Tag)</label>
+                        <select id="detail-tag-select" class="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <option value="">-- เลือกแท็ก (ไม่บังคับ) --</option>
+                            <option value="ทำตามระบบ 100%">✅ ทำตามระบบ 100%</option>
+                            <option value="รันเทรนด์ตามสัญญาณ">📈 รันเทรนด์ตามสัญญาณ</option>
+                            <option value="โดนสะบัดไซด์เวย์ (Whipsaw)">🌊 โดนสะบัดไซด์เวย์ (Whipsaw)</option>
+                            <option value="โดน Fee กิน (ปิดเร็วเกินไป)">💸 โดน Fee กิน (ปิดเร็วเกินไป)</option>
+                            <option value="ออเดอร์รบกวน (Noise Trade)">⚠️ ออเดอร์รบกวน (Noise Trade)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">บันทึกบทเรียนหลังเทรด (Lesson Note)</label>
+                        <textarea id="detail-note-input" rows="3" placeholder="จดสรุปบทเรียนของออเดอร์นี้ (บันทึกลง localStorage)..."
+                            class="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-gray-950 border-t border-gray-800 flex justify-between items-center">
+                <button id="detail-delete-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>ลบรายการนี้</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeDetailModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-gray-300 hover:bg-gray-800 cursor-pointer">ปิด</button>
+                    <button id="detail-save-btn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-gray-950 cursor-pointer">บันทึกโน้ต</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: BACKUP / RESTORE JSON                                        -->
+    <!-- ===================================================================== -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                        <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Backup / Restore ข้อมูลข้ามเครื่อง</h3>
+                        <p class="text-xs text-gray-400">ส่งออกหรือกู้คืนข้อมูลทุกพอร์ตเป็นไฟล์ JSON</p>
+                    </div>
+                </div>
+                <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 pt-2">
+                <button onclick="exportAllJSON()" class="w-full p-4 rounded-xl bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-500/30 text-left transition flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-xs font-bold text-cyan-300">1. ดาวน์โหลดไฟล์ Backup (.json)</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">บันทึกทุกพอร์ตและโน้ตทั้งหมดเก็บไว้ในเครื่องหรือ Google Drive</div>
+                    </div>
+                    <i data-lucide="download" class="w-5 h-5 text-cyan-400"></i>
+                </button>
+
+                <button onclick="document.getElementById('json-restore-file').click()" class="w-full p-4 rounded-xl bg-indigo-950/30 hover:bg-indigo-950/50 border border-indigo-500/30 text-left transition flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-xs font-bold text-indigo-300">2. กู้คืนข้อมูลจากไฟล์ Backup (.json)</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">นำเข้าข้อมูลทั้งหมดที่เคยสำรองไว้กลับมาแสดงผลทันที</div>
+                    </div>
+                    <i data-lucide="upload" class="w-5 h-5 text-indigo-400"></i>
+                </button>
+                <input type="file" id="json-restore-file" accept=".json" class="hidden" onchange="importAllJSON(event)">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: RESET OPTIONS & CONFIRM                                      -->
+    <!-- ===================================================================== -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-amber-400">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center shrink-0">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-white">ตัวเลือกการรีเซ็ตข้อมูล (Reset)</h3>
+                    <p class="text-xs text-gray-400">ล้างข้อมูลพอร์ตปัจจุบัน หรือกู้คืนค่าเริ่มต้นพอร์ต 1</p>
+                </div>
+            </div>
+            <div class="space-y-2.5 pt-2">
+                <button onclick="resetToDefaultPort1()" class="w-full p-3.5 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/50 border border-emerald-500/30 text-left transition flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-xs font-bold text-emerald-400">กู้คืนค่าเริ่มต้น พอร์ต 1: EMA 9x21 (40 ออเดอร์)</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">รีเซ็ตกลับไปเป็นข้อมูลตั้งต้นของพอร์ต 1 (ก.ค. – พ.ย. 2026)</div>
+                    </div>
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i>
+                </button>
+                <button onclick="clearCurrentPortfolioTrades()" class="w-full p-3.5 rounded-xl bg-rose-950/30 hover:bg-rose-950/50 border border-rose-500/30 text-left transition flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-xs font-bold text-rose-400">ล้างออเดอร์ในพอร์ตที่เลือกอยู่ (Clear Current Port)</div>
+                        <div class="text-[11px] text-rose-300/70 mt-0.5">ลบรายการเทรดทั้งหมดของพอร์ตปัจจุบัน</div>
+                    </div>
+                    <i data-lucide="trash-2" class="w-4 h-4 text-rose-400"></i>
+                </button>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeResetOptionsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:bg-gray-800 cursor-pointer">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Dialog -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-amber-400 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-bold text-white">ยืนยันการทำรายการ</h3>
+            </div>
+            <p id="confirm-message" class="text-xs text-gray-300 leading-relaxed mb-5">คุณต้องการดำเนินการนี้ใช่หรือไม่?</p>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-xs font-medium text-gray-300 hover:bg-gray-800 cursor-pointer">ยกเลิก</button>
+                <button id="confirm-yes-btn" class="px-4 py-2 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white cursor-pointer">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-gray-800 border border-gray-700 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">ดำเนินการสำเร็จ</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE & VERIFIED PORT 1 DATA (40 CLOSED POSITIONS)
+        // =========================================================================
+        const STORAGE_KEY_V4 = 'tradelog_th_v4_filedriven';
+
+        const DEFAULT_PORT_1 = {
+            id: 'port_1_ema9x21',
+            name: 'พอร์ต 1: EMA 9x21 (200 Filter)',
+            broker: 'Binance Futures',
+            user: 'UID: 381398203',
+            strategy: 'EMA 9x21 (200 Filter)'
+        };
+
+        const VERIFIED_40_TRADES = [
+            {"id":"p1_1","symbol":"BTCUSDC","marginMode":"Cross","side":"Short","entryPrice":61683.9,"closePrice":63260,"volume":0.016,"grossPnl":-25.2176,"fee":0.7996,"netPnl":-26.0172,"opened":"2026-07-08 23:01:48","closed":"2026-07-10 03:34:42","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_2","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":73931.7,"closePrice":64080.1,"volume":0.004,"grossPnl":39.4064,"fee":0.1282,"netPnl":39.2782,"opened":"2026-05-31 07:53:44","closed":"2026-07-11 07:33:41","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_3","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":64124.5,"closePrice":64138.8,"volume":0.004,"grossPnl":0.0572,"fee":0.2565,"netPnl":-0.1993,"opened":"2026-07-11 10:47:36","closed":"2026-07-11 10:48:16","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_4","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":64132.1,"closePrice":62852.9,"volume":0.023,"grossPnl":-29.4216,"fee":1.4603,"netPnl":-30.8819,"opened":"2026-07-11 10:48:47","closed":"2026-07-13 11:22:18","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_5","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":62023.43,"closePrice":64877.2,"volume":0.024,"grossPnl":-68.4904,"fee":1.5228,"netPnl":-70.0132,"opened":"2026-07-13 12:31:19","closed":"2026-07-15 05:51:26","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_6","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":64987.3,"closePrice":64884.6,"volume":0.004,"grossPnl":-0.4108,"fee":0.2597,"netPnl":-0.6705,"opened":"2026-07-15 07:09:59","closed":"2026-07-16 12:39:19","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_7","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":64888,"closePrice":63279.7,"volume":0.023,"grossPnl":-36.9909,"fee":1.4739,"netPnl":-38.4648,"opened":"2026-07-16 12:40:41","closed":"2026-07-17 19:00:08","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_8","symbol":"BTCUSDT","marginMode":"Cross","side":"Short","entryPrice":63294.6,"closePrice":63918.9,"volume":0.023,"grossPnl":-14.3589,"fee":1.463,"netPnl":-15.8219,"opened":"2026-07-17 19:01:08","closed":"2026-07-18 10:30:38","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_9","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":63931.6,"closePrice":65011.8,"volume":0.023,"grossPnl":24.8446,"fee":1.4828,"netPnl":23.3618,"opened":"2026-07-18 10:32:12","closed":"2026-07-24 03:08:50","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_10","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":65302.91,"closePrice":63333,"volume":0.023,"grossPnl":-45.308,"fee":1.4793,"netPnl":-46.7873,"opened":"2026-07-27 10:42:21","closed":"2026-07-28 08:06:00","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_11","symbol":"BTCUSDT","marginMode":"Cross","side":"Short","entryPrice":63322.4,"closePrice":64815,"volume":0.023,"grossPnl":-34.3298,"fee":1.4736,"netPnl":-35.8034,"opened":"2026-07-28 11:19:13","closed":"2026-07-31 02:32:01","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_12","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":64836.2,"closePrice":63831.2,"volume":0.023,"grossPnl":-23.115,"fee":1.4797,"netPnl":-24.5947,"opened":"2026-07-31 03:06:57","closed":"2026-07-31 18:33:48","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_13","symbol":"BTCUSDC","marginMode":"Isolated","side":"Short","entryPrice":62919.9,"closePrice":62899.7,"volume":0.004,"grossPnl":0.0808,"fee":0.2013,"netPnl":-0.1205,"opened":"2026-08-01 10:48:38","closed":"2026-08-01 10:49:34","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_14","symbol":"BTCUSDC","marginMode":"Cross","side":"Short","entryPrice":62929.2,"closePrice":62940,"volume":0.004,"grossPnl":-0.0432,"fee":0.2014,"netPnl":-0.2446,"opened":"2026-08-01 10:50:29","closed":"2026-08-01 10:54:43","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_15","symbol":"BTCUSDC","marginMode":"Cross","side":"Short","entryPrice":62922.9,"closePrice":62928.8,"volume":0.004,"grossPnl":-0.0236,"fee":0.2014,"netPnl":-0.225,"opened":"2026-08-01 10:59:23","closed":"2026-08-01 11:04:31","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_16","symbol":"BTCUSDT","marginMode":"Cross","side":"Short","entryPrice":63818.9,"closePrice":63796.9,"volume":0.023,"grossPnl":0.506,"fee":1.4676,"netPnl":-0.9616,"opened":"2026-07-31 18:45:13","closed":"2026-08-04 10:50:47","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_17","symbol":"BTCUSDC","marginMode":"Cross","side":"Short","entryPrice":62925.5,"closePrice":64839.6,"volume":0.004,"grossPnl":-7.6564,"fee":0.2044,"netPnl":-7.8608,"opened":"2026-08-01 11:11:20","closed":"2026-08-08 05:50:22","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_18","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":64548.2,"closePrice":64066.2,"volume":0.023,"grossPnl":-11.086,"fee":1.4791,"netPnl":-12.5651,"opened":"2026-08-05 22:43:48","closed":"2026-08-11 03:25:54","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_19","symbol":"BTCUSDT","marginMode":"Cross","side":"Short","entryPrice":63581.7,"closePrice":63673,"volume":0.023,"grossPnl":-2.0999,"fee":1.4634,"netPnl":-3.5633,"opened":"2026-08-11 23:15:15","closed":"2026-08-17 20:35:02","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_20","symbol":"BTCUSDC","marginMode":"Cross","side":"Short","entryPrice":63286.2,"closePrice":69064.3,"volume":0.004,"grossPnl":-23.1124,"fee":0.2118,"netPnl":-23.3242,"opened":"2026-08-13 02:38:57","closed":"2026-08-20 05:54:15","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_21","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":64271.8,"closePrice":77641,"volume":0.022,"grossPnl":294.1224,"fee":1.561,"netPnl":292.5614,"opened":"2026-08-19 11:57:23","closed":"2026-08-29 06:42:41","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_22","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":78274.1,"closePrice":77248.1,"volume":0.019,"grossPnl":-19.494,"fee":1.4775,"netPnl":-20.9715,"opened":"2026-09-01 09:08:33","closed":"2026-09-02 03:04:49","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_23","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":81155.83,"closePrice":79080.2,"volume":0.028,"grossPnl":-58.1177,"fee":2.2433,"netPnl":-60.361,"opened":"2026-09-04 06:33:56","closed":"2026-09-08 00:32:48","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_24","symbol":"BTCUSDT","marginMode":"Cross","side":"Long","entryPrice":78375.41,"closePrice":76896,"volume":0.029,"grossPnl":-42.903,"fee":2.2514,"netPnl":-45.1544,"opened":"2026-09-14 22:27:43","closed":"2026-09-15 18:37:46","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_25","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":77708.84,"closePrice":84030.4,"volume":0.029,"grossPnl":183.3253,"fee":2.3452,"netPnl":180.9801,"opened":"2026-09-18 14:56:29","closed":"2026-09-26 06:16:10","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_26","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":84423.38,"closePrice":82930.2,"volume":0.03,"grossPnl":-44.7953,"fee":2.5103,"netPnl":-47.3056,"opened":"2026-09-27 11:23:34","closed":"2026-09-28 15:48:37","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_27","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":84291.77,"closePrice":84221.9,"volume":0.039,"grossPnl":-2.7251,"fee":3.286,"netPnl":-6.0111,"opened":"2026-10-01 23:30:57","closed":"2026-10-07 14:35:32","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_28","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":83818.21,"closePrice":81251.7,"volume":0.039,"grossPnl":-100.094,"fee":3.2189,"netPnl":-103.3129,"opened":"2026-10-12 07:38:19","closed":"2026-10-13 07:46:43","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_29","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":83285,"closePrice":81547.1,"volume":0.039,"grossPnl":-67.7781,"fee":3.2142,"netPnl":-70.9923,"opened":"2026-10-13 18:58:34","closed":"2026-10-15 06:28:15","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_30","symbol":"BTCUSDC","marginMode":"Cross","side":"Long","entryPrice":77185.3,"closePrice":80474.9,"volume":0.004,"grossPnl":13.1584,"fee":0.2523,"netPnl":12.9061,"opened":"2026-08-24 08:47:08","closed":"2026-10-15 20:07:25","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_31","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":80440.96,"closePrice":82186.4,"volume":0.041,"grossPnl":-71.5631,"fee":3.3339,"netPnl":-74.897,"opened":"2026-10-15 20:09:33","closed":"2026-10-16 08:42:51","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_32","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":82109.44,"closePrice":81750.4,"volume":0.04,"grossPnl":-14.3615,"fee":3.2772,"netPnl":-17.6387,"opened":"2026-10-16 08:49:14","closed":"2026-10-17 05:24:39","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_33","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":81506.18,"closePrice":82132,"volume":0.04,"grossPnl":-25.0329,"fee":3.2728,"netPnl":-28.3057,"opened":"2026-10-17 08:21:22","closed":"2026-10-19 18:37:14","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_34","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":82270.29,"closePrice":81605.5,"volume":0.04,"grossPnl":-26.5916,"fee":3.2775,"netPnl":-29.8691,"opened":"2026-10-19 18:47:50","closed":"2026-10-20 07:34:51","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_35","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":81529.3,"closePrice":82995.6,"volume":0.04,"grossPnl":-58.652,"fee":3.2905,"netPnl":-61.9425,"opened":"2026-10-20 14:50:51","closed":"2026-10-21 05:51:18","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_36","symbol":"BTCUSDT","marginMode":"Isolated","side":"Long","entryPrice":82944.49,"closePrice":81451.9,"volume":0.04,"grossPnl":-59.7037,"fee":3.2879,"netPnl":-62.9916,"opened":"2026-10-21 06:14:27","closed":"2026-10-22 22:46:49","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_37","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":81862.7,"closePrice":81427.1,"volume":0.04,"grossPnl":17.424,"fee":3.2658,"netPnl":14.1582,"opened":"2026-10-23 15:40:47","closed":"2026-10-28 17:08:27","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_38","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":79970.2,"closePrice":80298.3,"volume":0.041,"grossPnl":-13.4521,"fee":3.2855,"netPnl":-16.7376,"opened":"2026-10-29 13:44:32","closed":"2026-11-05 00:17:28","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_39","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":76024.3,"closePrice":62730.2,"volume":0.043,"grossPnl":571.6463,"fee":2.9832,"netPnl":568.6631,"opened":"2026-11-06 02:25:20","closed":"2026-11-23 22:49:10","setup":"EMA 9x21 (200 Filter)"},
+            {"id":"p1_40","symbol":"BTCUSDT","marginMode":"Isolated","side":"Short","entryPrice":60306.6,"closePrice":60588.6,"volume":0.054,"grossPnl":-15.228,"fee":3.2642,"netPnl":-18.4922,"opened":"2026-11-24 15:06:15","closed":"2026-11-27 05:24:21","setup":"EMA 9x21 (200 Filter)"}
+        ];
+
+        function buildDefaultState() {
+            const trades = VERIFIED_40_TRADES.map(t => ({
+                ...t,
+                portfolioId: DEFAULT_PORT_1.id,
+                tag: '',
+                note: '',
+                hash: `${t.symbol}|${t.opened}|${t.closed}|${t.side}|${t.volume}`
+            }));
+            return {
+                portfolios: [{ ...DEFAULT_PORT_1 }],
+                trades,
+                activePortfolioId: DEFAULT_PORT_1.id,
+                chartMode: 'EQUITY' // 'EQUITY' | 'MONTHLY' | 'RMULT'
+            };
+        }
+
+        let appState = buildDefaultState();
+        let chartInstance = null;
+        let parsedImportHeaders = [];
+        let parsedImportRows = [];
+        let parsedTradeHistoryFees = []; // For matching fees if Trade History is also uploaded
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_V4);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.portfolios) && Array.isArray(parsed.trades)) {
+                        appState = {
+                            portfolios: parsed.portfolios,
+                            trades: parsed.trades,
+                            activePortfolioId: parsed.activePortfolioId || (parsed.portfolios[0]?.id || 'ALL'),
+                            chartMode: parsed.chartMode || 'EQUITY'
+                        };
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('State load failed:', err);
+            }
+            appState = buildDefaultState();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(appState));
+            } catch (err) {
+                console.error('State save failed:', err);
+            }
+        }
+
+        // =========================================================================
+        // 2. FORMATTING & PRO TRADER ANALYTICS ENGINE (CLOSED POSITIONS ONLY)
+        // =========================================================================
+        function fmtUSD(val, showPlus = true) {
+            const num = Number(val) || 0;
+            const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (num > 0.0001) return `${showPlus ? '+' : ''}$${abs}`;
+            if (num < -0.0001) return `-$${abs}`;
+            return '$0.00';
+        }
+
+        function fmtPct(val, showPlus = true) {
+            const num = Number(val) || 0;
+            const abs = Math.abs(num).toFixed(2);
+            if (num > 0.0005) return `${showPlus ? '+' : ''}${abs}%`;
+            if (num < -0.0005) return `-${abs}%`;
+            return '0.00%';
+        }
+
+        function fmtDateTime(str) {
+            if (!str) return '-';
+            const d = new Date(String(str).replace(' ', 'T'));
+            if (isNaN(d.getTime())) return str;
+            return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function fmtDuration(opened, closed) {
+            if (!opened || !closed) return '-';
+            const d1 = new Date(String(opened).replace(' ', 'T'));
+            const d2 = new Date(String(closed).replace(' ', 'T'));
+            if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return '-';
+            const diffMs = d2 - d1;
+            if (diffMs < 0) return '-';
+            const mins = Math.floor(diffMs / 60000);
+            if (mins < 60) return `${mins} นาที`;
+            const hrs = diffMs / 3600000;
+            if (hrs < 24) return `${hrs.toFixed(1)} ชม.`;
+            const days = Math.floor(hrs / 24);
+            const remH = Math.round(hrs % 24);
+            return `${days} วัน ${remH} ชม.`;
+        }
+
+        function getMonthKey(dateStr) {
+            if (!dateStr) return 'Unknown';
+            const match = String(dateStr).trim().match(/^(\d{4}-\d{2})/);
+            if (match) return match[1];
+            const d = new Date(String(dateStr).replace(' ', 'T'));
+            if (!isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            return 'Unknown';
+        }
+
+        function fmtMonthLabel(ym) {
+            if (!ym || !ym.includes('-')) return ym;
+            const [y, m] = ym.split('-');
+            const th = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const idx = parseInt(m, 10) - 1;
+            return idx >= 0 && idx < 12 ? `${th[idx]} ${y}` : ym;
+        }
+
+        function getNotional(t) {
+            return (Number(t.entryPrice) || 0) * Math.abs(Number(t.volume) || 0);
+        }
+
+        function getBrokerBadgeClass(broker) {
+            const b = (broker || '').toLowerCase();
+            if (b.includes('binance')) return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+            if (b.includes('gate')) return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+            if (b.includes('bybit')) return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+            if (b.includes('okx')) return 'bg-gray-200/15 text-gray-200 border-gray-400/30';
+            return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+        }
+
+        function computeProMetrics(portfolioId) {
+            const rawTrades = portfolioId === 'ALL'
+                ? [...appState.trades]
+                : appState.trades.filter(t => t.portfolioId === portfolioId);
+
+            // Sort chronologically by closed time
+            const trades = rawTrades.sort((a, b) => new Date(String(a.closed).replace(' ', 'T')) - new Date(String(b.closed).replace(' ', 'T')));
+
+            let netPnl = 0;
+            let grossPnl = 0;
+            let totalFees = 0;
+            let totalNotional = 0;
+            let sumTradePct = 0;
+
+            let netWins = 0;
+            let netLosses = 0;
+            let grossWins = 0;
+            let grossLosses = 0;
+            let feeFlippedCount = 0;
+
+            let netWinSum = 0;
+            let netLossSum = 0;
+
+            let cumNet = 0;
+            let peakNet = 0;
+            let maxDrawdown = 0;
+            let curConsecLoss = 0;
+            let maxConsecLoss = 0;
+
+            const equitySeries = [{ label: 'Start', cumNet: 0, drawdown: 0, trade: null }];
+            const monthMap = {};
+
+            trades.forEach((t, idx) => {
+                const net = Number(t.netPnl) || 0;
+                const fee = Number(t.fee) || 0;
+                const gross = t.grossPnl !== undefined ? Number(t.grossPnl) : (net + fee);
+                const notional = getNotional(t);
+                const tradePct = notional > 0 ? (net / notional) * 100 : 0;
+
+                netPnl += net;
+                grossPnl += gross;
+                totalFees += fee;
+                totalNotional += notional;
+                sumTradePct += tradePct;
+
+                if (gross > 0) grossWins++;
+                else grossLosses++;
+
+                if (gross > 0 && net <= 0) feeFlippedCount++;
+
+                if (net > 0) {
+                    netWins++;
+                    netWinSum += net;
+                    curConsecLoss = 0;
+                } else {
+                    netLosses++;
+                    netLossSum += Math.abs(net);
+                    curConsecLoss++;
+                    if (curConsecLoss > maxConsecLoss) maxConsecLoss = curConsecLoss;
+                }
+
+                cumNet += net;
+                if (cumNet > peakNet) peakNet = cumNet;
+                const dd = peakNet - cumNet;
+                if (dd > maxDrawdown) maxDrawdown = dd;
+
+                equitySeries.push({
+                    label: `#${idx + 1}`,
+                    cumNet,
+                    drawdown: -dd,
+                    trade: t
+                });
+
+                const mk = getMonthKey(t.closed);
+                if (!monthMap[mk]) {
+                    monthMap[mk] = { month: mk, count: 0, netWins: 0, netLosses: 0, notionalSum: 0, grossPnl: 0, fee: 0, netPnl: 0 };
+                }
+                monthMap[mk].count++;
+                if (net > 0) monthMap[mk].netWins++;
+                else monthMap[mk].netLosses++;
+                monthMap[mk].notionalSum += notional;
+                monthMap[mk].grossPnl += gross;
+                monthMap[mk].fee += fee;
+                monthMap[mk].netPnl += net;
+            });
+
+            const totalTrades = trades.length;
+            const netWinRate = totalTrades > 0 ? (netWins / totalTrades) * 100 : 0;
+            const grossWinRate = totalTrades > 0 ? (grossWins / totalTrades) * 100 : 0;
+
+            const avgWin = netWins > 0 ? netWinSum / netWins : 0;
+            const avgLoss = netLosses > 0 ? netLossSum / netLosses : 0;
+            const payoffRatio = avgLoss > 0 ? avgWin / avgLoss : 0;
+
+            const profitFactor = netLossSum > 0 ? netWinSum / netLossSum : (netWinSum > 0 ? 99.99 : 0);
+            const expectancyUsd = totalTrades > 0 ? netPnl / totalTrades : 0;
+            const expectancyPct = totalTrades > 0 ? sumTradePct / totalTrades : 0;
+
+            const avgPositionSize = totalTrades > 0 ? totalNotional / totalTrades : 0;
+            const netSizeRoiPct = avgPositionSize > 0 ? (netPnl / avgPositionSize) * 100 : 0;
+            const recoveryFactor = maxDrawdown > 0 ? netPnl / maxDrawdown : 0;
+
+            let runningCumMonthly = 0;
+            const monthlyList = Object.values(monthMap)
+                .sort((a, b) => a.month.localeCompare(b.month))
+                .map(m => {
+                    runningCumMonthly += m.netPnl;
+                    const avgSize = m.count > 0 ? m.notionalSum / m.count : 0;
+                    const sizeRoiPct = avgSize > 0 ? (m.netPnl / avgSize) * 100 : 0;
+                    const mNetWr = m.count > 0 ? (m.netWins / m.count) * 100 : 0;
+                    return {
+                        ...m,
+                        avgSize,
+                        sizeRoiPct,
+                        netWinRate: mNetWr,
+                        cumNetPnl: runningCumMonthly
+                    };
+                });
+
+            const monthCount = Math.max(monthlyList.length, 1);
+            const monthlyAvgUsd = totalTrades > 0 ? netPnl / monthCount : 0;
+
+            // Compute R-Multiple per trade using avgLoss as 1R unit
+            const enrichedTrades = trades.map((t, idx) => {
+                const net = Number(t.netPnl) || 0;
+                const notional = getNotional(t);
+                const tradeRoiPct = notional > 0 ? (net / notional) * 100 : 0;
+                const rMultiple = avgLoss > 0 ? net / avgLoss : 0;
+                return { ...t, seq: idx + 1, notional, tradeRoiPct, rMultiple };
+            });
+
+            return {
+                trades: enrichedTrades,
+                totalTrades,
+                netWins,
+                netLosses,
+                grossWins,
+                grossLosses,
+                feeFlippedCount,
+                netWinRate,
+                grossWinRate,
+                netPnl,
+                grossPnl,
+                totalFees,
+                netWinSum,
+                netLossSum,
+                avgWin,
+                avgLoss,
+                payoffRatio,
+                profitFactor,
+                expectancyUsd,
+                expectancyPct,
+                totalNotional,
+                avgPositionSize,
+                netSizeRoiPct,
+                maxDrawdown,
+                maxConsecLoss,
+                recoveryFactor,
+                monthlyAvgUsd,
+                equitySeries,
+                monthlyList
+            };
+        }
+
+        // =========================================================================
+        // 3. UI RENDERING
+        // =========================================================================
+        function renderApp() {
+            renderPortfolioTabs();
+            const metrics = computeProMetrics(appState.activePortfolioId);
+            renderBanner(metrics);
+            renderKPICards(metrics);
+            renderComparisonMatrix();
+            renderMainChart(metrics);
+            renderAssetAndSideBreakdown(metrics.trades);
+            renderMonthlyTable(metrics);
+            syncMonthSelect(metrics.monthlyList);
+            renderTradeHistoryTable(metrics.trades);
+            lucide.createIcons();
+        }
+
+        function renderPortfolioTabs() {
+            const bar = document.getElementById('portfolio-tabs-bar');
+            document.getElementById('total-ports-count').textContent = appState.portfolios.length;
+            const isAll = appState.activePortfolioId === 'ALL';
+
+            let html = `
+                <button onclick="selectPortfolio('ALL')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition cursor-pointer flex items-center gap-2 ${isAll ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : 'bg-gray-900 text-gray-400 hover:text-white border-gray-800'}">
+                    <span>🌐 ภาพรวมทุกพอร์ต (All Ports)</span>
+                    <span class="px-1.5 py-0.2 rounded bg-gray-800 text-[10px] font-num">${appState.portfolios.length}</span>
+                </button>
+            `;
+
+            appState.portfolios.forEach(p => {
+                const active = appState.activePortfolioId === p.id;
+                const pNet = appState.trades.filter(t => t.portfolioId === p.id).reduce((s, t) => s + (Number(t.netPnl) || 0), 0);
+                html += `
+                    <div class="inline-flex items-center rounded-xl border transition shrink-0 ${active ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-gray-900 text-gray-400 hover:text-white border-gray-800'}">
+                        <button onclick="selectPortfolio('${p.id}')"
+                            class="pl-3.5 pr-2 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer flex items-center gap-2">
+                            <span>📁 ${p.name}</span>
+                            <span class="font-num text-[11px] ${pNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(pNet, true)}</span>
+                        </button>
+                        <button onclick="event.stopPropagation(); openEditPortfolioModal('${p.id}')" title="แก้ไขชื่อพอร์ต"
+                            class="pr-2.5 pl-1 py-2 text-gray-400 hover:text-amber-300 transition cursor-pointer">
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                `;
+            });
+
+            bar.innerHTML = html;
+        }
+
+        function selectPortfolio(id) {
+            appState.activePortfolioId = id;
+            document.getElementById('filter-month').value = 'ALL';
+            saveState();
+            renderApp();
+        }
+
+        function renderBanner(m) {
+            const titleEl = document.getElementById('banner-title');
+            const editBtnEl = document.getElementById('banner-edit-btn');
+            const badgeEl = document.getElementById('banner-badge');
+            const userEl = document.getElementById('banner-user-badge');
+            const subEl = document.getElementById('banner-subtitle');
+
+            if (appState.activePortfolioId === 'ALL') {
+                titleEl.textContent = 'ภาพรวมทุกพอร์ต (All Ports Aggregated)';
+                editBtnEl.classList.add('hidden');
+                badgeEl.textContent = `${appState.portfolios.length} พอร์ต`;
+                badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+                userEl.classList.add('hidden');
+                subEl.textContent = `รวมสถานะที่ปิดแล้วทั้งหมด ${m.totalTrades} ออเดอร์ จากทุกโบรกเกอร์และกลยุทธ์`;
+            } else {
+                const p = appState.portfolios.find(item => item.id === appState.activePortfolioId) || DEFAULT_PORT_1;
+                titleEl.textContent = p.name;
+                editBtnEl.classList.remove('hidden');
+                badgeEl.textContent = p.broker;
+                badgeEl.className = `px-2 py-0.5 rounded-md text-[10px] font-bold border ${getBrokerBadgeClass(p.broker)}`;
+                if (p.user) {
+                    userEl.textContent = p.user;
+                    userEl.classList.remove('hidden');
+                } else {
+                    userEl.classList.add('hidden');
+                }
+                subEl.textContent = `ระบบ: ${p.strategy || '-'} • คำนวณจากไฟล์เทรดจริง 100% (เฉพาะสถานะที่ปิดแล้วหลังหักค่าธรรมเนียม)`;
+            }
+
+            document.getElementById('banner-closed-count').textContent = `${m.totalTrades} ออเดอร์`;
+            document.getElementById('banner-avg-size').textContent = fmtUSD(m.avgPositionSize, false);
+            document.getElementById('banner-total-vol').textContent = fmtUSD(m.totalNotional, false);
+        }
+
+        function renderKPICards(m) {
+            // 1. Net PnL
+            const netEl = document.getElementById('kpi-net-pnl');
+            netEl.textContent = fmtUSD(m.netPnl, true);
+            netEl.className = `text-2xl sm:text-3xl font-bold font-num ${m.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const sizeRoiEl = document.getElementById('kpi-net-size-roi');
+            sizeRoiEl.textContent = `${fmtPct(m.netSizeRoiPct, true)} Size`;
+            sizeRoiEl.className = `text-xs font-num font-semibold px-2 py-0.5 rounded-md ${m.netSizeRoiPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}`;
+
+            document.getElementById('kpi-gross-pnl').textContent = fmtUSD(m.grossPnl, true);
+            document.getElementById('kpi-total-fees').textContent = `-${fmtUSD(m.totalFees, false)}`;
+
+            // 2. Expectancy / ไม้
+            const expUsdEl = document.getElementById('kpi-expectancy-usd');
+            expUsdEl.textContent = fmtUSD(m.expectancyUsd, true);
+            expUsdEl.className = `text-2xl sm:text-3xl font-bold font-num ${m.expectancyUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('kpi-expectancy-pct').textContent = `${fmtPct(m.expectancyPct, true)} / ไม้`;
+            document.getElementById('kpi-monthly-avg-usd').textContent = `${fmtUSD(m.monthlyAvgUsd, true)} / เดือน`;
+
+            // 3. Payoff Ratio (R:R จริง)
+            document.getElementById('kpi-payoff-r').textContent = `${m.payoffRatio.toFixed(2)}R`;
+            document.getElementById('kpi-payoff-ratio-text').textContent = `(1 : ${m.payoffRatio.toFixed(2)})`;
+            document.getElementById('kpi-avg-win').textContent = fmtUSD(m.avgWin, true);
+            document.getElementById('kpi-avg-loss').textContent = m.avgLoss > 0 ? `-${fmtUSD(m.avgLoss, false)}` : '$0.00';
+
+            // 4. Net Win Rate vs Gross Win Rate
+            document.getElementById('kpi-net-winrate').textContent = `${m.netWinRate.toFixed(1)}%`;
+            document.getElementById('kpi-net-wl').textContent = `(${m.netWins}W / ${m.netLosses}L)`;
+            document.getElementById('kpi-gross-winrate-sub').textContent = `Gross Win Rate: ${m.grossWinRate.toFixed(1)}% (${m.grossWins}W / ${m.grossLosses}L)`;
+            document.getElementById('kpi-fee-flipped-badge').textContent = `โดน Fee กิน ${m.feeFlippedCount} ไม้`;
+
+            // 5. Net Profit Factor
+            document.getElementById('kpi-profit-factor').textContent = (m.netLosses === 0 && m.netWins > 0) ? '∞' : m.profitFactor.toFixed(2);
+            const pfBadge = document.getElementById('kpi-pf-status');
+            if (m.profitFactor >= 1.5) {
+                pfBadge.textContent = 'Strong Edge';
+                pfBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400';
+            } else if (m.profitFactor >= 1.0) {
+                pfBadge.textContent = 'Positive Edge';
+                pfBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300';
+            } else {
+                pfBadge.textContent = 'Drawdown Phase';
+                pfBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400';
+            }
+            document.getElementById('kpi-gross-win-sum').textContent = fmtUSD(m.netWinSum, false);
+            document.getElementById('kpi-gross-loss-sum').textContent = fmtUSD(m.netLossSum, false);
+
+            // 6. Net Max Drawdown & Recovery
+            document.getElementById('kpi-max-dd').textContent = m.maxDrawdown > 0 ? `-${fmtUSD(m.maxDrawdown, false)}` : '$0.00';
+            document.getElementById('kpi-recovery-badge').textContent = `Recovery ${m.recoveryFactor.toFixed(2)}x`;
+            document.getElementById('kpi-recovery-val').textContent = `${m.recoveryFactor.toFixed(2)}x`;
+            document.getElementById('kpi-consec-loss').textContent = `${m.maxConsecLoss} ไม้`;
+        }
+
+        function renderComparisonMatrix() {
+            const tbody = document.getElementById('comparison-matrix-tbody');
+            if (appState.portfolios.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-gray-500 font-sans">ยังไม่มีพอร์ตในระบบ</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appState.portfolios.map(p => {
+                const m = computeProMetrics(p.id);
+                const selected = appState.activePortfolioId === p.id;
+                return `
+                    <tr onclick="selectPortfolio('${p.id}')" class="hover:bg-gray-800/60 transition cursor-pointer ${selected ? 'bg-emerald-950/20' : ''}">
+                        <td class="py-3.5 px-4 font-sans">
+                            <div class="font-bold text-white flex items-center gap-2">
+                                <span>${p.name}</span>
+                                ${selected ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>' : ''}
+                            </div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">${p.strategy || '-'}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-sans">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${getBrokerBadgeClass(p.broker)}">${p.broker}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-gray-200">${m.totalTrades}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <span class="font-bold text-white">${m.netWinRate.toFixed(1)}%</span>
+                            <span class="text-gray-500 text-[11px] block">Gross ${m.grossWinRate.toFixed(1)}%</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-purple-300">${m.payoffRatio.toFixed(2)}R</td>
+                        <td class="py-3.5 px-4 text-right text-gray-200">${m.profitFactor.toFixed(2)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold ${m.expectancyPct >= 0 ? 'text-cyan-300' : 'text-rose-400'}">${fmtPct(m.expectancyPct, true)}</td>
+                        <td class="py-3.5 px-4 text-right text-gray-300">${fmtUSD(m.avgPositionSize, false)}</td>
+                        <td class="py-3.5 px-4 text-right text-rose-400">${m.maxDrawdown > 0 ? '-' + fmtUSD(m.maxDrawdown, false) : '$0.00'}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${m.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(m.netPnl, true)}</td>
+                        <td class="py-3.5 px-4 text-center font-sans" onclick="event.stopPropagation()">
+                            <button onclick="openEditPortfolioModal('${p.id}')" title="แก้ไขชื่อพอร์ต"
+                                class="p-1.5 rounded-lg bg-gray-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 border border-gray-700 transition cursor-pointer">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 4. CHARTS, ASSET/SIDE BREAKDOWN, MONTHLY & TRADE HISTORY RENDERERS
+        // =========================================================================
+        function setChartMode(mode) {
+            appState.chartMode = mode;
+            saveState();
+
+            const tabs = {
+                EQUITY: document.getElementById('chart-tab-equity'),
+                MONTHLY: document.getElementById('chart-tab-monthly'),
+                RMULT: document.getElementById('chart-tab-rmult')
+            };
+            Object.entries(tabs).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === mode) {
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition cursor-pointer';
+                } else {
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer';
+                }
+            });
+
+            renderApp();
+        }
+
+        function renderMainChart(m) {
+            const canvas = document.getElementById('main-chart-canvas');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const ctx = canvas.getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+
+            const titleEl = document.getElementById('chart-title');
+            const subEl = document.getElementById('chart-subtitle');
+            const mode = appState.chartMode || 'EQUITY';
+
+            if (mode === 'MONTHLY') {
+                titleEl.innerHTML = `<i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i><span>Monthly Net PnL & Fees (กำไรสุทธิ vs ค่าธรรมเนียมรายเดือน)</span>`;
+                subEl.textContent = 'เปรียบเทียบผลกำไรสุทธิรายเดือนกับต้นทุนค่าธรรมเนียมทั้งหมด';
+
+                const labels = m.monthlyList.map(item => fmtMonthLabel(item.month));
+                const netData = m.monthlyList.map(item => Number(item.netPnl.toFixed(2)));
+                const feeData = m.monthlyList.map(item => Number((-item.fee).toFixed(2)));
+
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Net PnL ($)',
+                                data: netData,
+                                backgroundColor: netData.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Fees ($)',
+                                data: feeData,
+                                backgroundColor: 'rgba(251, 191, 36, 0.75)',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: '#9ca3af', font: { size: 11 } } }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { color: 'rgba(31, 41, 55, 0.5)' } },
+                            y: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { color: 'rgba(31, 41, 55, 0.5)' } }
+                        }
+                    }
+                });
+            } else if (mode === 'RMULT') {
+                titleEl.innerHTML = `<i data-lucide="activity" class="w-4 h-4 text-purple-400"></i><span>R-Multiple Distribution (การกระจายตัวของกำไร/ขาดทุนเป็นหน่วย R)</span>`;
+                subEl.textContent = '1R เท่ากับค่าขาดทุนเฉลี่ยต่อไม้ (Avg Loss) แสดงให้เห็นพลังของไม้ชนะใหญ่ (Outlier Wins)';
+
+                const labels = m.trades.map(t => `#${t.seq}`);
+                const rData = m.trades.map(t => Number(t.rMultiple.toFixed(2)));
+
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'R-Multiple (R)',
+                            data: rData,
+                            backgroundColor: rData.map(v => v > 0 ? 'rgba(168, 85, 247, 0.8)' : 'rgba(244, 63, 94, 0.65)'),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (c) => ` ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(2)}R`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { display: false } },
+                            y: { ticks: { color: '#9ca3af', font: { size: 11 }, callback: v => `${v}R` }, grid: { color: 'rgba(31, 41, 55, 0.5)' } }
+                        }
+                    }
+                });
+            } else {
+                titleEl.innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i><span>Net Equity Curve (กำไรสุทธิสะสม $)</span>`;
+                subEl.textContent = 'เส้นกำไรสุทธิหลังหักค่าธรรมเนียมและช่วง Drawdown รายออเดอร์';
+
+                const labels = m.equitySeries.map(pt => pt.label);
+                const cumData = m.equitySeries.map(pt => Number(pt.cumNet.toFixed(2)));
+                const ddData = m.equitySeries.map(pt => Number(pt.drawdown.toFixed(2)));
+
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Cumulative Net PnL ($)',
+                                data: cumData,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                borderWidth: 2.2,
+                                fill: true,
+                                tension: 0.25,
+                                pointRadius: 2.5,
+                                pointHoverRadius: 5
+                            },
+                            {
+                                label: 'Drawdown ($)',
+                                data: ddData,
+                                borderColor: 'rgba(244, 63, 94, 0.65)',
+                                backgroundColor: 'rgba(244, 63, 94, 0.08)',
+                                borderWidth: 1.5,
+                                borderDash: [4, 4],
+                                fill: true,
+                                tension: 0.2,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { labels: { color: '#9ca3af', font: { size: 11 } } }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#9ca3af', font: { size: 10 }, maxTicksLimit: 12 }, grid: { color: 'rgba(31, 41, 55, 0.4)' } },
+                            y: { ticks: { color: '#9ca3af', font: { size: 11 }, callback: v => `$${v}` }, grid: { color: 'rgba(31, 41, 55, 0.5)' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderAssetAndSideBreakdown(trades) {
+            const assetList = document.getElementById('asset-breakdown-list');
+            const assetMap = {};
+
+            let longCount = 0, longWins = 0, longNet = 0;
+            let shortCount = 0, shortWins = 0, shortNet = 0;
+
+            trades.forEach(t => {
+                const sym = t.symbol || 'UNKNOWN';
+                const net = Number(t.netPnl) || 0;
+                const notional = getNotional(t);
+
+                if (!assetMap[sym]) assetMap[sym] = { symbol: sym, count: 0, wins: 0, net: 0, notionalSum: 0 };
+                assetMap[sym].count++;
+                if (net > 0) assetMap[sym].wins++;
+                assetMap[sym].net += net;
+                assetMap[sym].notionalSum += notional;
+
+                if (t.side === 'Long') {
+                    longCount++;
+                    if (net > 0) longWins++;
+                    longNet += net;
+                } else {
+                    shortCount++;
+                    if (net > 0) shortWins++;
+                    shortNet += net;
+                }
+            });
+
+            const assets = Object.values(assetMap).sort((a, b) => b.net - a.net);
+            if (assets.length === 0) {
+                assetList.innerHTML = `<div class="text-xs text-gray-500 py-3 text-center">ยังไม่มีข้อมูลคู่เหรียญ</div>`;
+            } else {
+                assetList.innerHTML = assets.map(a => {
+                    const wr = a.count > 0 ? (a.wins / a.count) * 100 : 0;
+                    const avgSize = a.count > 0 ? a.notionalSum / a.count : 0;
+                    return `
+                        <div class="p-2.5 rounded-xl bg-gray-950 border border-gray-800 flex items-center justify-between text-xs">
+                            <div>
+                                <div class="font-bold font-mono text-white">${a.symbol} <span class="text-[10px] font-normal text-gray-400">(${a.count} ไม้)</span></div>
+                                <div class="text-[10px] text-gray-400 font-num mt-0.5">Net WR ${wr.toFixed(1)}% • Avg ${fmtUSD(avgSize, false)}</div>
+                            </div>
+                            <div class="font-bold font-num ${a.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(a.net, true)}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const total = longCount + shortCount;
+            const longPct = total > 0 ? (longCount / total) * 100 : 50;
+            const shortPct = total > 0 ? (shortCount / total) * 100 : 50;
+            document.getElementById('ls-ratio-label').textContent = `${Math.round(longPct)}% / ${Math.round(shortPct)}%`;
+            document.getElementById('ls-bar-long').style.width = `${longPct}%`;
+            document.getElementById('ls-bar-short').style.width = `${shortPct}%`;
+
+            document.getElementById('ls-long-count').textContent = `${longCount} ไม้`;
+            const longPnlEl = document.getElementById('ls-long-pnl');
+            longPnlEl.textContent = fmtUSD(longNet, true);
+            longPnlEl.className = `text-sm font-bold font-num mt-1 ${longNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('ls-long-wr').textContent = `Net WR ${(longCount > 0 ? (longWins / longCount) * 100 : 0).toFixed(1)}%`;
+
+            document.getElementById('ls-short-count').textContent = `${shortCount} ไม้`;
+            const shortPnlEl = document.getElementById('ls-short-pnl');
+            shortPnlEl.textContent = fmtUSD(shortNet, true);
+            shortPnlEl.className = `text-sm font-bold font-num mt-1 ${shortNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('ls-short-wr').textContent = `Net WR ${(shortCount > 0 ? (shortWins / shortCount) * 100 : 0).toFixed(1)}%`;
+        }
+
+        function renderMonthlyTable(m) {
+            const tbody = document.getElementById('monthly-summary-tbody');
+            const selectedMonth = document.getElementById('filter-month').value;
+            const chip = document.getElementById('active-month-chip');
+
+            if (selectedMonth && selectedMonth !== 'ALL') {
+                chip.textContent = `กรองเดือน: ${fmtMonthLabel(selectedMonth)} ✕`;
+                chip.classList.remove('hidden');
+            } else {
+                chip.classList.add('hidden');
+            }
+
+            if (m.monthlyList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-gray-500 font-sans">ยังไม่มีข้อมูลรายเดือน</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = m.monthlyList.map(row => {
+                const isSelected = selectedMonth === row.month;
+                return `
+                    <tr onclick="toggleMonthFilter('${row.month}')" class="hover:bg-gray-800/60 transition cursor-pointer ${isSelected ? 'bg-cyan-950/30' : ''}">
+                        <td class="py-3 px-4 font-sans font-bold text-white">${fmtMonthLabel(row.month)}</td>
+                        <td class="py-3 px-4 text-center text-gray-200">${row.count}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="text-emerald-400">${row.netWins}W</span> / <span class="text-rose-400">${row.netLosses}L</span>
+                        </td>
+                        <td class="py-3 px-4 text-right text-gray-200">${row.netWinRate.toFixed(1)}%</td>
+                        <td class="py-3 px-4 text-right text-gray-300">${fmtUSD(row.avgSize, false)}</td>
+                        <td class="py-3 px-4 text-right ${row.grossPnl >= 0 ? 'text-gray-200' : 'text-rose-300'}">${fmtUSD(row.grossPnl, true)}</td>
+                        <td class="py-3 px-4 text-right text-rose-400">-${fmtUSD(row.fee, false)}</td>
+                        <td class="py-3 px-4 text-right font-bold ${row.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(row.netPnl, true)}</td>
+                        <td class="py-3 px-4 text-right ${row.sizeRoiPct >= 0 ? 'text-cyan-300' : 'text-rose-300'}">${fmtPct(row.sizeRoiPct, true)}</td>
+                        <td class="py-3 px-4 text-right font-semibold ${row.cumNetPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtUSD(row.cumNetPnl, true)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function syncMonthSelect(monthlyList) {
+            const sel = document.getElementById('filter-month');
+            const currentVal = sel.value || 'ALL';
+            let html = `<option value="ALL">เดือน: ทั้งหมด</option>`;
+            monthlyList.forEach(item => {
+                html += `<option value="${item.month}">${fmtMonthLabel(item.month)} (${item.count} ไม้)</option>`;
+            });
+            sel.innerHTML = html;
+            if ([...sel.options].some(o => o.value === currentVal)) {
+                sel.value = currentVal;
+            } else {
+                sel.value = 'ALL';
+            }
+        }
+
+        function toggleMonthFilter(month) {
+            const sel = document.getElementById('filter-month');
+            sel.value = sel.value === month ? 'ALL' : month;
+            renderApp();
+        }
+
+        function clearMonthFilter() {
+            document.getElementById('filter-month').value = 'ALL';
+            renderApp();
+        }
+
+        function renderTradeHistoryTable(trades) {
+            const tbody = document.getElementById('trade-history-tbody');
+            const emptyState = document.getElementById('empty-state');
+
+            const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+            const sideFilter = document.getElementById('filter-side').value;
+            const resFilter = document.getElementById('filter-result').value;
+            const monthFilter = document.getElementById('filter-month').value;
+
+            const filtered = trades.filter(t => {
+                if (sideFilter !== 'ALL' && t.side !== sideFilter) return false;
+                if (monthFilter !== 'ALL' && getMonthKey(t.closed) !== monthFilter) return false;
+
+                const net = Number(t.netPnl) || 0;
+                const gross = t.grossPnl !== undefined ? Number(t.grossPnl) : (net + (Number(t.fee) || 0));
+
+                if (resFilter === 'NET_WIN' && net <= 0) return false;
+                if (resFilter === 'NET_LOSS' && net > 0) return false;
+                if (resFilter === 'FEE_FLIPPED' && !(gross > 0 && net <= 0)) return false;
+
+                if (search) {
+                    const hay = `${t.symbol} ${t.setup || ''} ${t.tag || ''} ${t.note || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            }).reverse(); // Show newest closed trades first
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(t => {
+                const net = Number(t.netPnl) || 0;
+                const fee = Number(t.fee) || 0;
+                const gross = t.grossPnl !== undefined ? Number(t.grossPnl) : (net + fee);
+                const feeFlipped = gross > 0 && net <= 0;
+                const isLong = t.side === 'Long';
+
+                return `
+                    <tr onclick="openDetailModal('${t.id}')" class="hover:bg-gray-800/60 transition cursor-pointer">
+                        <td class="py-3 px-3.5 font-num text-gray-500">#${t.seq}</td>
+                        <td class="py-3 px-3.5 font-num text-gray-300 whitespace-nowrap">${fmtDateTime(t.closed)}</td>
+                        <td class="py-3 px-3.5">
+                            <div class="font-bold font-mono text-white flex items-center gap-1.5">
+                                <span>${t.symbol}</span>
+                                ${feeFlipped ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-sans font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">Fee Flip</span>' : ''}
+                                ${t.tag ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-sans bg-cyan-500/15 text-cyan-300">${t.tag}</span>` : ''}
+                            </div>
+                        </td>
+                        <td class="py-3 px-3.5">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isLong ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                                ${isLong ? 'LONG' : 'SHORT'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3.5 text-right font-num text-cyan-300">${fmtUSD(t.notional, false)}</td>
+                        <td class="py-3 px-3.5 text-right font-num text-gray-300 whitespace-nowrap">
+                            ${Number(t.entryPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} → ${Number(t.closePrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                        </td>
+                        <td class="py-3 px-3.5 text-right font-num text-gray-400 whitespace-nowrap">${fmtDuration(t.opened, t.closed)}</td>
+                        <td class="py-3 px-3.5 text-right font-num ${gross > 0 ? 'text-gray-200' : 'text-rose-300'}">${fmtUSD(gross, true)}</td>
+                        <td class="py-3 px-3.5 text-right font-num text-rose-400">-${fmtUSD(fee, false)}</td>
+                        <td class="py-3 px-3.5 text-right font-num font-bold ${net > 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(net, true)}</td>
+                        <td class="py-3 px-3.5 text-right font-num ${t.tradeRoiPct > 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtPct(t.tradeRoiPct, true)}</td>
+                        <td class="py-3 px-3.5 text-right font-num font-semibold ${t.rMultiple > 0 ? 'text-purple-300' : 'text-gray-400'}">${t.rMultiple >= 0 ? '+' : ''}${t.rMultiple.toFixed(2)}R</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. SMART BROKER FILE IMPORTER (.XLSX & .CSV)
+        // =========================================================================
+        function openImportModal() {
+            parsedImportHeaders = [];
+            parsedImportRows = [];
+            parsedTradeHistoryFees = [];
+            document.getElementById('broker-file-input').value = '';
+            document.getElementById('dropzone-status-text').textContent = 'คลิกเลือกไฟล์ .xlsx หรือ .csv หรือลากมาวางที่นี่';
+            document.getElementById('import-preview-section').classList.add('hidden');
+
+            const sel = document.getElementById('import-target-port');
+            let opts = '';
+            appState.portfolios.forEach(p => {
+                opts += `<option value="${p.id}">📁 ${p.name} (${p.broker})</option>`;
+            });
+            opts += `<option value="CREATE_NEW">+ สร้างพอร์ตใหม่ (Port ${appState.portfolios.length + 1})...</option>`;
+            sel.innerHTML = opts;
+
+            if (appState.portfolios.length === 0) {
+                sel.value = 'CREATE_NEW';
+                toggleNewPortFields('CREATE_NEW');
+            } else {
+                sel.value = appState.activePortfolioId !== 'ALL' ? appState.activePortfolioId : appState.portfolios[0].id;
+                toggleNewPortFields(sel.value);
+            }
+
+            const m = document.getElementById('import-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeImportModal() {
+            const m = document.getElementById('import-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function toggleNewPortFields(val) {
+            const box = document.getElementById('new-port-fields');
+            if (val === 'CREATE_NEW') box.classList.remove('hidden');
+            else box.classList.add('hidden');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('file-dropzone').classList.add('dropzone-active');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('file-dropzone').classList.remove('dropzone-active');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            document.getElementById('file-dropzone').classList.remove('dropzone-active');
+            if (e.dataTransfer.files.length > 0) handleUploadedFiles(e.dataTransfer.files);
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) handleUploadedFiles(e.target.files);
+        }
+
+        async function handleUploadedFiles(fileList) {
+            const files = Array.from(fileList);
+            document.getElementById('dropzone-status-text').textContent = `เลือกแล้ว ${files.length} ไฟล์: ${files.map(f => f.name).join(', ')}`;
+
+            let positionTable = null;
+            let tradeHistoryTable = null;
+
+            for (const file of files) {
+                const rows = await readFileToRows(file);
+                if (rows.length < 2) continue;
+                const headersLower = rows[0].map(h => String(h).toLowerCase().trim());
+                const isTradeHistory = headersLower.includes('realized profit') && headersLower.includes('fee') && !headersLower.includes('closing pnl');
+                if (isTradeHistory) {
+                    tradeHistoryTable = rows;
+                } else {
+                    positionTable = rows;
+                }
+            }
+
+            if (tradeHistoryTable) {
+                parsedTradeHistoryFees = extractTradeHistoryRows(tradeHistoryTable);
+            }
+
+            if (positionTable) {
+                document.getElementById('detected-file-type-badge').textContent = tradeHistoryTable
+                    ? 'Position History + Trade History (Auto Fee Match)'
+                    : 'Position History / CSV';
+                setupColumnMapper(positionTable);
+            } else if (tradeHistoryTable) {
+                document.getElementById('detected-file-type-badge').textContent = 'Trade History Only (Fee Update / Closing Trades)';
+                setupColumnMapper(tradeHistoryTable);
+            } else {
+                showToast('ไม่พบข้อมูลตารางในไฟล์ที่เลือก');
+            }
+        }
+
+        function readFileToRows(file) {
+            return new Promise((resolve) => {
+                const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+                if (isExcel && typeof XLSX !== 'undefined') {
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        try {
+                            const data = new Uint8Array(evt.target.result);
+                            const wb = XLSX.read(data, { type: 'array' });
+                            const sheet = wb.Sheets[wb.SheetNames[0]];
+                            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                            resolve(rows.filter(r => Array.isArray(r) && r.some(c => String(c).trim() !== '')));
+                        } catch (e) {
+                            resolve([]);
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = (evt) => resolve(parseCSV(evt.target.result));
+                    reader.readAsText(file, 'UTF-8');
+                }
+            });
+        }
+
+        function parseCSV(text) {
+            const clean = text.replace(/^\uFEFF/, '');
+            const rows = [];
+            let row = [], val = '', inQ = false;
+            for (let i = 0; i < clean.length; i++) {
+                const c = clean[i], n = clean[i + 1];
+                if (inQ) {
+                    if (c === '"' && n === '"') { val += '"'; i++; }
+                    else if (c === '"') inQ = false;
+                    else val += c;
+                } else {
+                    if (c === '"') inQ = true;
+                    else if (c === ',') { row.push(val.trim()); val = ''; }
+                    else if (c === '\r' && n === '\n') { row.push(val.trim()); if (row.some(x => x !== '')) rows.push(row); row = []; val = ''; i++; }
+                    else if (c === '\n' || c === '\r') { row.push(val.trim()); if (row.some(x => x !== '')) rows.push(row); row = []; val = ''; }
+                    else val += c;
+                }
+            }
+            if (val !== '' || row.length > 0) {
+                row.push(val.trim());
+                if (row.some(x => x !== '')) rows.push(row);
+            }
+            return rows;
+        }
+
+        function extractTradeHistoryRows(rows) {
+            const headers = rows[0].map(h => String(h).toLowerCase().trim());
+            const timeIdx = headers.findIndex(h => h.includes('date') || h.includes('time'));
+            const symIdx = headers.findIndex(h => h === 'symbol' || h.includes('contract'));
+            const feeIdx = headers.findIndex(h => h === 'fee' || h.includes('commission'));
+            const rpIdx = headers.findIndex(h => h.includes('realized profit') || h.includes('realized pnl'));
+            if (timeIdx === -1 || symIdx === -1 || feeIdx === -1) return [];
+
+            return rows.slice(1).map(r => ({
+                time: new Date(String(r[timeIdx]).replace(' ', 'T')).getTime(),
+                symbol: String(r[symIdx] || '').toUpperCase().replace(/[_\-\/]/g, '').trim(),
+                fee: Math.abs(parseNum(r[feeIdx])),
+                realizedProfit: rpIdx >= 0 ? parseNum(r[rpIdx]) : 0
+            })).filter(item => !isNaN(item.time) && item.symbol);
+        }
+
+        function parseNum(v) {
+            if (v === undefined || v === null || v === '') return 0;
+            if (typeof v === 'number') return v;
+            const n = parseFloat(String(v).replace(/[^0-9.\-+]/g, ''));
+            return isNaN(n) ? 0 : n;
+        }
+
+        function setupColumnMapper(rows) {
+            parsedImportHeaders = rows[0].map(h => String(h).trim());
+            parsedImportRows = rows.slice(1);
+
+            const ids = ['map-closed', 'map-opened', 'map-symbol', 'map-side', 'map-pnl', 'map-fee', 'map-entry', 'map-exit', 'map-vol', 'map-status'];
+            ids.forEach(id => {
+                const sel = document.getElementById(id);
+                let html = `<option value="-1">-- ไม่ระบุ --</option>`;
+                parsedImportHeaders.forEach((h, idx) => {
+                    html += `<option value="${idx}">${h || 'Col ' + (idx + 1)}</option>`;
+                });
+                sel.innerHTML = html;
+            });
+
+            const low = parsedImportHeaders.map(h => h.toLowerCase());
+            const find = (kws) => {
+                for (const k of kws) { const i = low.findIndex(h => h === k); if (i !== -1) return i; }
+                for (const k of kws) { const i = low.findIndex(h => h.includes(k)); if (i !== -1) return i; }
+                return -1;
+            };
+
+            document.getElementById('map-closed').value = find(['closed', 'close time', 'date(utc)', 'time', 'date']);
+            document.getElementById('map-opened').value = find(['opened', 'open time', 'create time']);
+            document.getElementById('map-symbol').value = find(['symbol', 'contract', 'market', 'pair']);
+            document.getElementById('map-side').value = find(['position side', 'side', 'direction']);
+            document.getElementById('map-pnl').value = find(['closing pnl', 'realized profit', 'realized pnl', 'realised pnl', 'pnl']);
+            document.getElementById('map-fee').value = find(['fee', 'commission']);
+            document.getElementById('map-entry').value = find(['entry price', 'avg. price', 'open price', 'price']);
+            document.getElementById('map-exit').value = find(['avg. close price', 'close price', 'exit price']);
+            document.getElementById('map-vol').value = find(['closed vol.', 'max open interest', 'quantity', 'executed', 'volume', 'size']);
+            document.getElementById('map-status').value = find(['status']);
+
+            document.getElementById('import-preview-section').classList.remove('hidden');
+            refreshImportPreview();
+        }
+
+        function buildImportRecords() {
+            const closedIdx = parseInt(document.getElementById('map-closed').value);
+            const openedIdx = parseInt(document.getElementById('map-opened').value);
+            const symIdx = parseInt(document.getElementById('map-symbol').value);
+            const sideIdx = parseInt(document.getElementById('map-side').value);
+            const pnlIdx = parseInt(document.getElementById('map-pnl').value);
+            const feeIdx = parseInt(document.getElementById('map-fee').value);
+            const entryIdx = parseInt(document.getElementById('map-entry').value);
+            const exitIdx = parseInt(document.getElementById('map-exit').value);
+            const volIdx = parseInt(document.getElementById('map-vol').value);
+            const statusIdx = parseInt(document.getElementById('map-status').value);
+
+            const skipOpen = document.getElementById('opt-skip-open').checked;
+            const records = [];
+
+            parsedImportRows.forEach((row, idx) => {
+                if (!row || row.length === 0) return;
+
+                if (skipOpen) {
+                    if (statusIdx >= 0) {
+                        const st = String(row[statusIdx] || '').trim().toLowerCase();
+                        if (st && st !== 'closed' && st !== 'filled') return;
+                    }
+                    const rawPnl = pnlIdx >= 0 ? parseNum(row[pnlIdx]) : 0;
+                    if (pnlIdx >= 0 && rawPnl === 0) return;
+                }
+
+                const symbol = symIdx >= 0 ? String(row[symIdx] || '').toUpperCase().replace(/[_\-\/]/g, '').trim() : '';
+                if (!symbol) return;
+
+                const closed = closedIdx >= 0 ? String(row[closedIdx]).trim() : '';
+                const opened = openedIdx >= 0 ? String(row[openedIdx]).trim() : '';
+                const rawSide = sideIdx >= 0 ? String(row[sideIdx] || '').toUpperCase() : 'LONG';
+                const side = (rawSide.includes('SHORT') || rawSide.includes('SELL')) ? 'Short' : 'Long';
+
+                const grossPnl = pnlIdx >= 0 ? parseNum(row[pnlIdx]) : 0;
+                let fee = feeIdx >= 0 ? Math.abs(parseNum(row[feeIdx])) : 0;
+
+                // Match fee from Trade History if uploaded together and fee column wasn't present
+                if (fee === 0 && parsedTradeHistoryFees.length > 0 && closed) {
+                    const tOpen = opened ? new Date(opened.replace(' ', 'T')).getTime() - 120000 : new Date(closed.replace(' ', 'T')).getTime() - 86400000;
+                    const tClose = new Date(closed.replace(' ', 'T')).getTime() + 120000;
+                    const matchedFees = parsedTradeHistoryFees.filter(f => f.symbol === symbol && f.time >= tOpen && f.time <= tClose);
+                    if (matchedFees.length > 0) {
+                        fee = matchedFees.reduce((s, f) => s + f.fee, 0);
+                    }
+                }
+
+                const netPnl = grossPnl - fee;
+                const entryPrice = entryIdx >= 0 ? parseNum(row[entryIdx]) : 0;
+                const closePrice = exitIdx >= 0 ? parseNum(row[exitIdx]) : 0;
+                const volume = volIdx >= 0 ? Math.abs(parseNum(row[volIdx])) : 0;
+
+                const hash = `${symbol}|${opened}|${closed}|${side}|${volume}`;
+
+                records.push({
+                    id: `imp_${Date.now()}_${idx}`,
+                    symbol,
+                    marginMode: 'Isolated',
+                    side,
+                    entryPrice,
+                    closePrice,
+                    volume,
+                    grossPnl,
+                    fee,
+                    netPnl,
+                    opened,
+                    closed,
+                    setup: '',
+                    tag: '',
+                    note: '',
+                    hash
+                });
+            });
+
+            return records;
+        }
+
+        function refreshImportPreview() {
+            const records = buildImportRecords();
+            document.getElementById('raw-rows-info').textContent = `พบ ${parsedImportRows.length} แถวดิบ`;
+            document.getElementById('import-ready-summary').textContent = `พร้อมนำเข้า ${records.length} สถานะที่ปิดแล้ว (Net PnL หลังหัก Fee)`;
+
+            const tbody = document.getElementById('import-preview-tbody');
+            const preview = records.slice(0, 5);
+            if (preview.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-gray-500 font-sans">ไม่พบสถานะที่ปิดแล้วตามเงื่อนไข ลองตรวจสอบคอลัมน์ Closing PnL</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = preview.map(t => `
+                <tr>
+                    <td class="py-2 px-3 text-gray-400 whitespace-nowrap">${fmtDateTime(t.closed)}</td>
+                    <td class="py-2 px-3 font-bold text-white">${t.symbol}</td>
+                    <td class="py-2 px-3 ${t.side === 'Long' ? 'text-emerald-400' : 'text-rose-400'}">${t.side}</td>
+                    <td class="py-2 px-3 text-right text-cyan-300">${fmtUSD(getNotional(t), false)}</td>
+                    <td class="py-2 px-3 text-right text-gray-300">${t.entryPrice || '-'} → ${t.closePrice || '-'}</td>
+                    <td class="py-2 px-3 text-right text-gray-300">${fmtUSD(t.grossPnl, true)}</td>
+                    <td class="py-2 px-3 text-right text-rose-400">-${fmtUSD(t.fee, false)}</td>
+                    <td class="py-2 px-3 text-right font-bold ${t.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtUSD(t.netPnl, true)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function confirmExecuteImport() {
+            const records = buildImportRecords();
+            if (records.length === 0) {
+                showToast('ไม่มีรายการที่พร้อมนำเข้า');
+                return;
+            }
+
+            let targetPortId = document.getElementById('import-target-port').value;
+            if (targetPortId === 'CREATE_NEW') {
+                const name = document.getElementById('new-port-name').value.trim() || `พอร์ต ${appState.portfolios.length + 1}`;
+                const broker = document.getElementById('new-port-broker').value;
+                const user = document.getElementById('new-port-user').value.trim();
+                const strategy = document.getElementById('new-port-strategy').value.trim();
+                const newPort = { id: 'port_' + Date.now(), name, broker, user, strategy };
+                appState.portfolios.push(newPort);
+                targetPortId = newPort.id;
+            }
+
+            const targetPort = appState.portfolios.find(p => p.id === targetPortId);
+            const dedup = document.getElementById('opt-dedup').checked;
+            const existingHashes = new Set(appState.trades.filter(t => t.portfolioId === targetPortId).map(t => t.hash));
+
+            let added = 0, skipped = 0;
+            records.forEach(rec => {
+                if (dedup && existingHashes.has(rec.hash)) {
+                    skipped++;
+                    return;
+                }
+                appState.trades.push({
+                    ...rec,
+                    portfolioId: targetPortId,
+                    setup: targetPort?.strategy || ''
+                });
+                existingHashes.add(rec.hash);
+                added++;
+            });
+
+            appState.activePortfolioId = targetPortId;
+            saveState();
+            closeImportModal();
+            renderApp();
+            showToast(`นำเข้าสำเร็จ ${added} สถานะ${skipped > 0 ? ` (ข้ามรายการซ้ำ ${skipped})` : ''}`);
+        }
+
+        // =========================================================================
+        // 7. TRADE DETAIL DRILL-DOWN & PORTFOLIO / BACKUP / RESET MODALS
+        // =========================================================================
+        function openDetailModal(id) {
+            const metrics = computeProMetrics(appState.activePortfolioId);
+            const t = metrics.trades.find(item => item.id === id) || appState.trades.find(item => item.id === id);
+            if (!t) return;
+
+            const net = Number(t.netPnl) || 0;
+            const fee = Number(t.fee) || 0;
+            const gross = Number(t.grossPnl) || 0;
+            const notional = getNotional(t);
+            const roiPct = notional > 0 ? (net / notional) * 100 : 0;
+            const rMult = t.rMultiple !== undefined ? t.rMultiple : 0;
+            const isLong = t.side === 'Long';
+
+            document.getElementById('detail-symbol').textContent = t.symbol;
+            const sBadge = document.getElementById('detail-side-badge');
+            sBadge.textContent = isLong ? 'LONG' : 'SHORT';
+            sBadge.className = `px-2 py-0.5 rounded text-xs font-bold ${isLong ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`;
+            document.getElementById('detail-margin-badge').textContent = t.marginMode || 'Isolated';
+
+            const pnlEl = document.getElementById('detail-net-pnl');
+            pnlEl.textContent = fmtUSD(net, true);
+            pnlEl.className = `text-2xl font-bold font-num ${net > 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const roiEl = document.getElementById('detail-roi-badge');
+            roiEl.textContent = `${fmtPct(roiPct, true)} Size`;
+            roiEl.className = `text-xs font-num font-bold px-2 py-0.5 rounded ${net > 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}`;
+
+            document.getElementById('detail-rmult-badge').textContent = `${rMult >= 0 ? '+' : ''}${rMult.toFixed(2)}R`;
+            document.getElementById('detail-gross').textContent = fmtUSD(gross, true);
+            document.getElementById('detail-fee').textContent = `-${fmtUSD(fee, false)}`;
+            document.getElementById('detail-opened').textContent = t.opened || '-';
+            document.getElementById('detail-closed').textContent = t.closed || '-';
+            document.getElementById('detail-duration').textContent = `ถือครอง: ${fmtDuration(t.opened, t.closed)}`;
+
+            document.getElementById('detail-entry').textContent = Number(t.entryPrice).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            document.getElementById('detail-exit').textContent = Number(t.closePrice).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            document.getElementById('detail-notional').textContent = `${fmtUSD(notional, false)} (${t.volume})`;
+
+            document.getElementById('detail-tag-select').value = t.tag || '';
+            document.getElementById('detail-note-input').value = t.note || '';
+
+            document.getElementById('detail-save-btn').onclick = () => {
+                const rawTrade = appState.trades.find(item => item.id === t.id);
+                if (rawTrade) {
+                    rawTrade.tag = document.getElementById('detail-tag-select').value;
+                    rawTrade.note = document.getElementById('detail-note-input').value.trim();
+                    saveState();
+                    closeDetailModal();
+                    renderApp();
+                    showToast('บันทึกแท็กและบทเรียนเรียบร้อยแล้ว');
+                }
+            };
+
+            document.getElementById('detail-delete-btn').onclick = () => {
+                closeDetailModal();
+                openConfirmDialog(
+                    'ยืนยันการลบออเดอร์',
+                    `ต้องการลบรายการ ${t.symbol} (${fmtUSD(net, true)}) ออกจากพอร์ตนี้ใช่หรือไม่?`,
+                    () => {
+                        appState.trades = appState.trades.filter(item => item.id !== t.id);
+                        saveState();
+                        renderApp();
+                        showToast('ลบรายการเรียบร้อยแล้ว');
+                    }
+                );
+            };
+
+            const m = document.getElementById('detail-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            const m = document.getElementById('detail-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // Portfolio Manager Modal
+        function openPortfolioManagerModal() {
+            renderPortManagerList();
+            const m = document.getElementById('port-manager-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closePortfolioManagerModal() {
+            const m = document.getElementById('port-manager-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function renderPortManagerList() {
+            const list = document.getElementById('port-manager-list');
+            if (appState.portfolios.length === 0) {
+                list.innerHTML = `<div class="p-4 text-center text-xs text-gray-500">ยังไม่มีพอร์ตในระบบ</div>`;
+                return;
+            }
+            list.innerHTML = appState.portfolios.map(p => {
+                const count = appState.trades.filter(t => t.portfolioId === p.id).length;
+                return `
+                    <div class="p-3.5 rounded-xl bg-gray-950 border border-gray-800 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${p.name}</div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">${p.broker} ${p.user ? '• ' + p.user : ''} • กลยุทธ์: ${p.strategy || '-'} • ${count} ออเดอร์</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="openEditPortfolioModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 flex items-center gap-1 cursor-pointer" title="แก้ไขชื่อและรายละเอียดพอร์ต">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>แก้ไข</span>
+                            </button>
+                            <button onclick="deletePortById('${p.id}')" class="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer" title="ลบพอร์ต">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openEditPortfolioModal(portId) {
+            const p = appState.portfolios.find(item => item.id === portId);
+            if (!p) return;
+
+            document.getElementById('edit-port-id').value = p.id;
+            document.getElementById('edit-port-name').value = p.name || '';
+            document.getElementById('edit-port-strategy').value = p.strategy || '';
+            document.getElementById('edit-port-user').value = p.user || '';
+
+            const brokerSel = document.getElementById('edit-port-broker');
+            const hasOption = [...brokerSel.options].some(o => o.value === p.broker);
+            if (!hasOption && p.broker) {
+                const opt = document.createElement('option');
+                opt.value = p.broker;
+                opt.textContent = p.broker;
+                brokerSel.appendChild(opt);
+            }
+            brokerSel.value = p.broker || 'Binance Futures';
+            document.getElementById('edit-port-sync-setup').checked = true;
+
+            const m = document.getElementById('edit-port-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeEditPortfolioModal() {
+            const m = document.getElementById('edit-port-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function saveEditedPortfolio(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const portId = document.getElementById('edit-port-id').value;
+            const p = appState.portfolios.find(item => item.id === portId);
+            if (!p) {
+                showToast('ไม่พบข้อมูลพอร์ตที่ต้องการแก้ไข');
+                return;
+            }
+
+            const nameInput = document.getElementById('edit-port-name');
+            const newName = nameInput.value.trim();
+            if (!newName) {
+                nameInput.focus();
+                showToast('กรุณากรอกชื่อพอร์ต');
+                return;
+            }
+
+            const newStrategy = document.getElementById('edit-port-strategy').value.trim();
+            const newBroker = document.getElementById('edit-port-broker').value;
+            const newUser = document.getElementById('edit-port-user').value.trim();
+            const syncSetup = document.getElementById('edit-port-sync-setup').checked;
+
+            p.name = newName;
+            p.strategy = newStrategy;
+            p.broker = newBroker;
+            p.user = newUser;
+
+            if (syncSetup) {
+                appState.trades.forEach(t => {
+                    if (t.portfolioId === portId) {
+                        t.setup = newStrategy;
+                    }
+                });
+            }
+
+            saveState();
+            closeEditPortfolioModal();
+            const mgrModal = document.getElementById('port-manager-modal');
+            if (mgrModal && !mgrModal.classList.contains('hidden')) {
+                renderPortManagerList();
+            }
+            renderApp();
+            showToast(`บันทึกการแก้ไข "${newName}" เรียบร้อยแล้ว`);
+        }
+
+        function deletePortById(id) {
+            const p = appState.portfolios.find(item => item.id === id);
+            if (!p) return;
+            closePortfolioManagerModal();
+            openConfirmDialog(
+                'ยืนยันการลบพอร์ต',
+                `ต้องการลบ "${p.name}" และข้อมูลออเดอร์ทั้งหมดในพอร์ตนี้ใช่หรือไม่?`,
+                () => {
+                    appState.portfolios = appState.portfolios.filter(item => item.id !== id);
+                    appState.trades = appState.trades.filter(t => t.portfolioId !== id);
+                    if (appState.activePortfolioId === id) {
+                        appState.activePortfolioId = appState.portfolios[0]?.id || 'ALL';
+                    }
+                    saveState();
+                    renderApp();
+                    showToast(`ลบพอร์ต "${p.name}" เรียบร้อยแล้ว`);
+                }
+            );
+        }
+
+        // Backup / Restore JSON Modal
+        function openBackupModal() {
+            const m = document.getElementById('backup-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeBackupModal() {
+            const m = document.getElementById('backup-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function exportAllJSON() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TradeLogTH_Pro_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            closeBackupModal();
+            showToast('ดาวน์โหลดไฟล์ Backup (.json) เรียบร้อยแล้ว');
+        }
+
+        function importAllJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (Array.isArray(parsed.portfolios) && Array.isArray(parsed.trades)) {
+                        appState = {
+                            portfolios: parsed.portfolios,
+                            trades: parsed.trades,
+                            activePortfolioId: parsed.activePortfolioId || (parsed.portfolios[0]?.id || 'ALL'),
+                            chartMode: parsed.chartMode || 'EQUITY'
+                        };
+                        saveState();
+                        closeBackupModal();
+                        renderApp();
+                        showToast(`กู้คืนข้อมูลสำเร็จ (${appState.portfolios.length} พอร์ต / ${appState.trades.length} ออเดอร์)`);
+                    } else {
+                        showToast('รูปแบบไฟล์ Backup JSON ไม่ถูกต้อง');
+                    }
+                } catch (err) {
+                    showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+            e.target.value = '';
+        }
+
+        // Reset Modal
+        function openResetOptionsModal() {
+            const m = document.getElementById('reset-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeResetOptionsModal() {
+            const m = document.getElementById('reset-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function resetToDefaultPort1() {
+            closeResetOptionsModal();
+            openConfirmDialog(
+                'กู้คืนค่าเริ่มต้น พอร์ต 1: EMA 9x21',
+                'ระบบจะรีเซ็ตกลับเป็นพอร์ต 1 พร้อมออเดอร์ที่ปิดแล้วทั้ง 40 รายการ ต้องการดำเนินการต่อหรือไม่?',
+                () => {
+                    appState = buildDefaultState();
+                    saveState();
+                    renderApp();
+                    showToast('กู้คืนค่าเริ่มต้น พอร์ต 1 เรียบร้อยแล้ว');
+                }
+            );
+        }
+
+        function clearCurrentPortfolioTrades() {
+            closeResetOptionsModal();
+            const isAll = appState.activePortfolioId === 'ALL';
+            const title = isAll ? 'ล้างข้อมูลทุกพอร์ต' : 'ล้างออเดอร์ในพอร์ตปัจจุบัน';
+            const msg = isAll
+                ? 'ต้องการลบออเดอร์ทั้งหมดในทุกพอร์ตใช่หรือไม่?'
+                : 'ต้องการลบออเดอร์ทั้งหมดในพอร์ตที่กำลังเปิดอยู่ใช่หรือไม่?';
+
+            openConfirmDialog(title, msg, () => {
+                if (isAll) {
+                    appState.trades = [];
+                } else {
+                    appState.trades = appState.trades.filter(t => t.portfolioId !== appState.activePortfolioId);
+                }
+                saveState();
+                renderApp();
+                showToast('ล้างข้อมูลเรียบร้อยแล้ว');
+            });
+        }
+
+        // Custom Confirm Dialog & Toast
+        let confirmCallback = null;
+        function openConfirmDialog(title, msg, onYes) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = msg;
+            confirmCallback = onYes;
+            const m = document.getElementById('confirm-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const m = document.getElementById('confirm-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setChartMode(appState.chartMode);
+        });
+    </script>
+</body>
+</html>
